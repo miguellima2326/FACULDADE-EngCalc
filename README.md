@@ -142,7 +142,7 @@ Abra **http://localhost:5173** e entre com um e-mail Google cadastrado (o de `AD
 | Script | O que faz |
 |--------|-----------|
 | `npm run build` | Compila os três pacotes |
-| `npm test` | Testes de aceitação do motor (node:test) |
+| `npm test` | Testes de aceitação do motor e do backend (node:test) |
 | `npm run dev:backend` / `dev:frontend` | Desenvolvimento local |
 | `npm run db:migrate` | Aplica `apps/backend/migrations/*.sql` pendentes |
 | `npm run db:seed-admin` | Garante os admins de `ADMIN_EMAILS` |
@@ -159,6 +159,9 @@ Local: `.env.local` na raiz (já no `.gitignore`). Produção: **Vercel → Sett
 | `BETTER_AUTH_URL` | URL pública do app (`https://eng-calc-ecru.vercel.app` / `http://localhost:5173`) | Vercel e local |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Cliente OAuth "EngCalc Web" no Google Auth Platform | Vercel e local |
 | `ADMIN_EMAILS` | E-mails (vírgula) promovidos a admin pelo `db:seed-admin` | Vercel e local |
+| `AI_ENABLED` | `true` liga a IA (spec 014); qualquer outro valor desliga | Vercel e local |
+| `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Endereço `/v1`, chave e modelo (`auto`) do OmniRoute | Vercel e local |
+| `AI_USER_MINUTE`, `AI_USER_DAILY`, `AI_GLOBAL_DAILY` | Limites de uso da IA (padrão 3, 20 e 300) | opcional |
 | `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX` | Gerados pelo `neon env pull`; usados só pela CLI do Neon | apenas local |
 
 > ⚠️ `neon env pull` / `neon deploy` **sobrescrevem** `DATABASE_URL` com o papel dono. Depois de rodá-los, restaure a URL do papel restrito do app (`neon connection-string --role-name <papel-do-app> --pooled`).

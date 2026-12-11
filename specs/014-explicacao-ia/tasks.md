@@ -6,7 +6,7 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 ## Fase 0 — Preparação
 - [x] T0.1 Criar a branch `feat/spec-014-ia` a partir de `devel`
 - [x] T0.2 Rodar `npm test` e `npm run build` e anotar a linha de base — 97 testes passando, build ok (2026-12-11)
-- [ ] T0.3 Criar a pasta `apps/backend/test/` e fazer o `npm test` da raiz rodar core **e** backend
+- [x] T0.3 Criar a pasta `apps/backend/test/` e fazer o `npm test` da raiz rodar core **e** backend
 
 ## Fase 1 — F4: ajuda nos campos (sem IA)
 - [x] T1.1 Contrato: textos em `core/src/ajuda.ts`, anexados aos campos em `data.ts`; documentado em `constitution.md` §7
@@ -19,14 +19,16 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 - [ ] T1.8 👤 Revisar os textos de `packages/core/src/ajuda.ts` com o professor/norma (valores usuais e itens de norma citados)
 
 ## Fase 2 — Fundação de IA
-- [ ] T2.1 Migração `007_ai_usage.sql` (tabela + índices) e rodar `npm run db:migrate` no banco de dev
-- [ ] T2.2 `backend/src/ai.ts`: leitura de config (`AI_*`), `AiError`, cliente `fetch` com timeout de 25 s e `max_tokens` 1200
-- [ ] T2.3 Cotas: contagem usuário/min, usuário/dia, global/dia; `429` com `retryAfter`; registro `pending→ok/error/quota`; limpeza > 90 dias
-- [ ] T2.4 Montagem de prompt tipada (`{calcName, inputs, report}`), sem campo de usuário/e-mail
-- [ ] T2.5 Testes (servidor HTTP falso + pool falso): resposta normal, vazia, timeout, 401 do OmniRoute sem vazar URL/chave, cotas (21º/dia, 4º/min, global), `AI_ENABLED=false`
+- [x] T2.1 Migração `007_ai_usage.sql` (tabela + índices), testada em Postgres em memória
+- [ ] T2.1b 👤 Autorizar `npm run db:migrate` no Neon (obrigatório antes do merge)
+- [x] T2.2 `backend/src/ai.ts`: leitura de config (`AI_*`), `AiError`, cliente `fetch` com timeout de 25 s e `max_tokens` 3000 (medido: explicações gastam de 1.700 a 3.500 tokens no total)
+- [x] T2.3 Cotas: contagem usuário/min, usuário/dia, global/dia; `429` com `retryAfter`; registro `pending→ok/error/quota`; limpeza > 90 dias
+- [x] T2.4 Montagem de prompt tipada (`{calcName, inputs, report}`), sem campo de usuário/e-mail
+- [x] T2.5 Testes (servidor HTTP falso + Postgres em memória, PGlite): resposta normal, vazia, timeout, 401 do OmniRoute sem vazar URL/chave, cotas (21º/dia, 4º/min, global), `AI_ENABLED=false`
 
 ## Fase 3 — F1: explicar resultado
-- [ ] T3.0 Plano de teste do prompt: rodar 5 cálculos reais (viga, cabo, pilar, sapata, eixo) contra o OmniRoute e conferir qualidade
+- [x] T3.0 Rodar 5 cálculos reais (viga, cabo, pilar, sapata, eixo) no OmniRoute: 5/5 responderam, em 5 a 12 s
+- [ ] T3.0b Ajustar o prompt: as respostas recitam números demais e explicam a marca ✗ mesmo quando ela não aparece
 - [ ] T3.1 `POST /api/ai/explain` em `app.ts` (`requireUser`, S2/S3/S4, recálculo no servidor, ignora resultado do navegador)
 - [ ] T3.2 Prompt de sistema (rascunho da spec) em `ai.ts` + truncamento 12.000 caracteres
 - [ ] T3.3 Verificação numérica E4 (números pt-BR, tolerância 0,5 %, ignora inteiros 0–20) + testes (número inventado vs. número do relatório)

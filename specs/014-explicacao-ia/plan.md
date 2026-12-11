@@ -41,7 +41,7 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
 ### Fundação de IA (`apps/backend/src/ai.ts`)
 - **Config** lida de `process.env` a cada chamada (permite trocar na Vercel sem rebuild).
 - **Cliente:** `fetch` nativo (Node 22) para `${AI_BASE_URL}/chat/completions`, `Authorization: Bearer`,
-  `AbortSignal.timeout(25_000)`, `model=AI_MODEL`, `max_tokens=1200`, `temperature` baixa.
+  `AbortSignal.timeout(25_000)`, `model=AI_MODEL`, `max_tokens=3000`, `temperature` baixa.
   Erros são normalizados em `AiError("AI_UNAVAILABLE")` **sem** carregar URL, chave nem corpo do provedor.
 - **Injeção de dependências** (`fetch`, `pool`, `now`) para testar sem rede nem banco real.
 - **Cotas:** migração `007_ai_usage.sql`:
@@ -57,8 +57,9 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
   create index if not exists "ai_usage_user_idx" on "ai_usage"("userId","createdAt" desc);
   create index if not exists "ai_usage_created_idx" on "ai_usage"("createdAt" desc);
   ```
-  Fluxo: contar (último minuto / 24 h por usuário; 24 h global, ignorando `quota`) → se estourou,
-  grava `quota` e devolve 429 com `retryAfter`; senão insere `pending`, chama, atualiza para `ok/error`.
+  Fluxo: contar (último minuto / 24 h por usuário; 24 h global, ignorando `quota`). A linha `pending` é inserida **antes** de
+  contar, para pedidos simultâneos não furarem o limite. Se estourou, vira `quota` e devolve 429 com `retryAfter`;
+  senão chama e atualiza para `ok/error`. Falhas (`error`) não gastam a cota diária, só a do minuto.
   Linhas com mais de 90 dias são apagadas no mesmo passo (cota de retenção, como a do histórico em S6).
 - **Privacidade:** funções de montagem de prompt recebem **só** `{calcName, inputs, report}` — o tipo
   não aceita usuário/e-mail, então não há como vazar por engano.
@@ -93,7 +94,7 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
 
 ## Testes
 - `packages/core/test/ajuda.test.ts` (F4).
-- `apps/backend/test/ai.test.ts` com **servidor HTTP falso** no lugar do OmniRoute e `pool` falso:
+- `apps/backend/test/ai.test.ts` com **servidor HTTP falso** no lugar do OmniRoute e **Postgres em memória** (PGlite, só desenvolvimento), que roda as migrações reais:
   cobre toda a tabela de casos da spec. O script raiz `npm test` passa a rodar core **e** backend.
 - Rota: teste de fumaça de `401` sem sessão e `403` com `Origin` externo, no estilo da spec 012.
 - Manual: checklist de aceitação da spec, em preview, com `AI_ENABLED=true` só no preview.
@@ -102,7 +103,7 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
 | Risco | Mitigação |
 |-------|-----------|
 | VPS cai / lenta | C4 (falha graciosa), timeout 25 s, flag `AI_ENABLED` |
-| Modelo devolve vazio ("pensando") | `max_tokens` 1200 + tratar vazio como indisponível |
+| Modelo devolve vazio ("pensando") | `max_tokens` 3000 + tratar vazio ou cortado como indisponível |
 | IA inventa número | E4 + princípio "IA não calcula" + aviso C9 |
 | Catálogo F3 grande/lento | medir (T3.1), pré-filtro por palavras |
 | Provedores grátis mudam/limitam | combo `auto` do OmniRoute com fallback; `AI_MODEL` trocável |
