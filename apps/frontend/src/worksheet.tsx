@@ -30,6 +30,22 @@ const snapshot = (r: any): Snapshot => ({ inputs: r.inputs ?? [], steps: r.steps
 const formulas = (f: string) => String(f || "").split(" | ").map((s) => s.trim()).filter(Boolean);
 const AREA_LABEL: Record<string, string> = { mecanica: "Mecânica", civil: "Civil", eletrica: "Elétrica" };
 
+/** Rótulo do campo com o "?" (spec 014, F4). A explicação abre logo abaixo da linha; Esc fecha. */
+function FieldLabel({ field }: { field: any }) {
+  const [open, setOpen] = React.useState(false);
+  const id = `help-${field.id}`;
+  const text = <label className="field-label" htmlFor={`in-${field.id}`}>{field.label}{field.optional && <span className="field-opt"> (opcional)</span>}</label>;
+  if (!field.help) return text;
+  return <>
+    <div className="field-label-wrap">
+      {text}
+      <button type="button" className="help-btn" aria-expanded={open} aria-controls={id} aria-label={`O que é ${field.label}?`} title="O que é isto?"
+        onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>?</button>
+    </div>
+    <p className="field-help" id={id} hidden={!open}>{field.help}</p>
+  </>;
+}
+
 export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenLink, onSaveToProject }: {
   calc: any; areaKey: string; preset?: Preset | null; responsible: string;
   onSaved: (run: SavedRun) => void;
@@ -131,7 +147,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
     </span>}>
       {calc.references?.length > 0 && <ReferenceBar refs={calc.references} active={activeRef} onLoad={loadRef} />}
       <div>{calc.fields.map((field: any) => <div className={field.type === "select" ? "field-row has-select" : "field-row"} key={field.id} style={{ display: visible(field) ? "" : "none" }}>
-        <label className="field-label" htmlFor={`in-${field.id}`}>{field.label}{field.optional && <span className="field-opt"> (opcional)</span>}</label>
+        <FieldLabel field={field} />
         <div className="field-input-wrap">
           {field.type === "select"
             ? <select id={`in-${field.id}`} value={selected(field.id)} onChange={(e) => update(field.id, e.target.value)}>{field.options.map((o: any) => <option value={o.value} key={o.value}>{o.label}</option>)}</select>
