@@ -763,6 +763,12 @@ body.sidebar-locked { overflow: hidden; }
   background: var(--accent-soft); color: var(--ink); font-size: 13px; line-height: 1.5;
 }
 .field-help[hidden] { display: none; }
+/* Explicação por IA (spec 014, F1) */
+.ai-box { padding: 12px 16px 16px; border-top: 1px dashed var(--rule); }
+.ai-box .btn-link:disabled { opacity: 0.7; cursor: progress; }
+.ai-text { margin: 12px 0 0; max-width: 68ch; color: var(--ink); font-size: 14px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.ai-warn { margin: 10px 0 0; max-width: 68ch; color: var(--readout); font-size: 13px; line-height: 1.5; }
+.ai-note { margin: 10px 0; max-width: 68ch; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
 .field-input-wrap .field-unit-select {
   flex: 0 0 auto; width: auto; min-width: 0; text-align: left; text-align-last: left; height: 40px; padding: 0 6px; border: 1px solid var(--rule); background: var(--sheet);
   font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); cursor: pointer;

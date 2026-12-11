@@ -10,7 +10,8 @@
   ],
   "functions": {
     "api/index.ts": {
-      "includeFiles": "apps/backend/dist/**"
+      "includeFiles": "apps/backend/dist/**",
+      "maxDuration": 30
     }
   },
   "regions": [

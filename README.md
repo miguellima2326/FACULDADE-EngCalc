@@ -160,7 +160,7 @@ Local: `.env.local` na raiz (já no `.gitignore`). Produção: **Vercel → Sett
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Cliente OAuth "EngCalc Web" no Google Auth Platform | Vercel e local |
 | `ADMIN_EMAILS` | E-mails (vírgula) promovidos a admin pelo `db:seed-admin` | Vercel e local |
 | `AI_ENABLED` | `true` liga a IA (spec 014); qualquer outro valor desliga | Vercel e local |
-| `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Endereço `/v1`, chave e modelo (`auto`) do OmniRoute | Vercel e local |
+| `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Endereço `/v1`, chave e modelo do OmniRoute (recomendado: `mmcode/MiniMax-M3`) | Vercel e local |
 | `AI_USER_MINUTE`, `AI_USER_DAILY`, `AI_GLOBAL_DAILY` | Limites de uso da IA (padrão 3, 20 e 300) | opcional |
 | `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX` | Gerados pelo `neon env pull`; usados só pela CLI do Neon | apenas local |
 

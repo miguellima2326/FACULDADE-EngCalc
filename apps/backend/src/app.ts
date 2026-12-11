@@ -4,6 +4,8 @@ import { calculate, DATA, CABLE_CATALOG } from "@engcalc/core";
 import { getPool } from "./db.js";
 import { getAuth, ACCESS_TTL_MS, RESTORE_WINDOW_MS, masterEmails } from "./auth.js";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
+import { aiConfig, AiError } from "./ai.js";
+import { BadRequest, explainResult } from "./explain.js";
 
 /**
  * Roteador único da API — usado tanto pelo servidor local (server.ts)
@@ -374,6 +376,17 @@ route("POST", /^\/api\/calculations\/([^/]+)\/([^/]+)$/, async (ctx) => {
   }
 });
 
+/* ── Spec 014 — IA: explica o resultado, nunca calcula ── */
+route("GET", /^\/api\/ai\/status$/, async (ctx) => {
+  if (!(await requireUser(ctx))) return;
+  json(ctx.response, 200, { enabled: aiConfig().enabled });
+});
+
+route("POST", /^\/api\/ai\/explain$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  json(ctx.response, 200, await explainResult(s.user.id, await ctx.body(), { db: getPool() }));
+});
+
 export const handle: Handler = async (request, response) => {
   const url = resolveUrl(request);
   if (request.method === "OPTIONS") return json(response, 204, {});
@@ -397,7 +410,11 @@ export const handle: Handler = async (request, response) => {
     try {
       await r.run({ request, response, url, params: m.slice(1), body: () => readJson(request) });
     } catch (error) {
-      if (error instanceof HttpError) { if (!response.headersSent) json(response, error.status, { error: error.message }); return; }
+      if (error instanceof AiError) {
+        const retry: Record<string, string> = error.retryAfter ? { "retry-after": String(error.retryAfter) } : {};
+        return json(response, error.status, { error: error.message, code: error.code, retryAfter: error.retryAfter }, retry);
+      }
+      if (error instanceof HttpError || error instanceof BadRequest) { if (!response.headersSent) json(response, error.status, { error: error.message }); return; }
       console.error(error);
       if (!response.headersSent) json(response, 500, { error: "Erro interno" });
     }

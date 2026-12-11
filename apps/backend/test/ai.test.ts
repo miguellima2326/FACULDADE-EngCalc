@@ -5,7 +5,7 @@ import { createServer, type Server, type IncomingMessage, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { aiConfig, askAI, explainMessages, AiError, type Message } from "../src/ai.js";
+import { aiConfig, askAI, AiError, type Message } from "../src/ai.js";
 
 const KEY = "chave-secreta-de-teste";
 const MSG: Message[] = [{ role: "user", content: "oi" }];
@@ -64,8 +64,8 @@ test("IA: resposta normal, com registro de uso", async () => {
 });
 
 test("IA: o raciocínio do modelo não aparece na resposta", async () => {
-  reply = answer("<think>hmm, 99 kN</think>\nTexto final.");
-  assert.equal(await ask(), "Texto final.");
+  reply = answer("<think>hmm, 99 kN</think>\nTexto final: γc, φ12,5 e σ ✓.");
+  assert.equal(await ask(), "Texto final: γc, φ12,5 e σ ✓.");
 });
 
 test("IA: desligada ou sem configuração → indisponível, sem chamada externa", async () => {
@@ -77,7 +77,7 @@ test("IA: desligada ou sem configuração → indisponível, sem chamada externa
 test("IA: falhas do provedor viram 'indisponível' sem vazar nada", async () => {
   const ruins = [
     send(401, { error: `segredo: ${KEY} inválida` }), send(500, "segredo"), send(200, "<html>segredo"), send(200, {}),
-    answer(""), answer(null), answer("<think>só pensou</think>"), answer("pela meta", "length"),
+    answer(""), answer(null), answer("<think>só pensou</think>"), answer("pela meta", "length"), answer("resiste ao 反复支持 do eixo"),
     (_: IncomingMessage, res: ServerResponse) => { res.writeHead(302, { location: `${baseUrl}/outro` }); res.end(); },
     (req: IncomingMessage) => { req.socket.destroy(); },
   ];
@@ -140,12 +140,4 @@ test("configuração: limites inválidos caem no padrão", () => {
   const c = aiConfig({ AI_USER_DAILY: "abc", AI_USER_MINUTE: "-1", AI_GLOBAL_DAILY: " " });
   assert.deepEqual([c.userDaily, c.userMinute, c.globalDaily, c.model, c.enabled], [20, 3, 300, "auto", false]);
   assert.equal(aiConfig({ AI_USER_DAILY: "0" }).userDaily, 0);
-});
-
-test("pedido de explicação: leva cálculo, entradas e relatório, cortado em 12 mil caracteres", () => {
-  const [sys, user] = explainMessages({ calcName: "Viga CA", inputs: [{ label: "vão", value: "6", unit: "m" }], report: "R".repeat(20_000) });
-  assert.match(sys!.content, /Nunca refaça contas/);
-  assert.match(user!.content, /Viga CA[\s\S]*- vão: 6 m/);
-  assert.match(user!.content, /relatório cortado/);
-  assert.ok(user!.content.length < 12_300);
 });

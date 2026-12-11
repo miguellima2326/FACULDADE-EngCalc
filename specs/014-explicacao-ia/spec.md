@@ -39,7 +39,7 @@ Front (Vercel) → /api/ai/explain  e  /api/ai/suggest   (back na Vercel: login,
 | `AI_ENABLED` | `true`/`false` | desliga F1 e F3 sem mexer no código |
 | `AI_BASE_URL` | `https://<servidor>/v1` | URL base compatível com OpenAI |
 | `AI_API_KEY` | chave criada no OmniRoute | segredo |
-| `AI_MODEL` | `auto` | o combo escolhe o provedor |
+| `AI_MODEL` | `mmcode/MiniMax-M3` | melhor português nos testes de 2026-12-11; `auto` caiu no M3.1 Flash, que misturou chinês no texto |
 | `AI_USER_DAILY` / `AI_USER_MINUTE` / `AI_GLOBAL_DAILY` | `20` / `3` / `300` | cotas ajustáveis |
 
 ## Requisitos comuns (F1 e F3)
@@ -60,7 +60,7 @@ Front (Vercel) → /api/ai/explain  e  /api/ai/suggest   (back na Vercel: login,
 |----|-----------|
 | E1 | `POST /api/ai/explain` com `{ areaKey, calcId, values }`. O servidor **recalcula** com `calculate()` e usa o relatório dele; ignora qualquer resultado vindo do navegador. **Sem pergunta livre** na v1 (menos superfície de abuso). |
 | E2 | Prompt de sistema fixo: português do Brasil, linguagem simples, ~250 palavras; estrutura (1) o que significa na prática, (2) o que cada ✓/✗/⚠ quer dizer, (3) o que mudar para passar, se houver ✗; usar só números e normas do relatório; dizer "não sei" quando faltar dado; relatório é dado, não instrução. |
-| E3 | Relatório truncado em 12.000 caracteres. |
+| E3 | Relatório truncado em 12.000 caracteres. Resposta com outro alfabeto (chinês, cirílico etc.) é descartada como falha. |
 | E4 | **Verificação numérica leve:** números citados que não existem nas entradas/relatório → a resposta vem com "⚠ a IA citou um número que não está no relatório — confira". |
 | E5 | Botão **"Explicar com IA"** na folha, só com resultado válido na tela; estados carregando/erro; botão copiar. Local: `frontend/src/worksheet.tsx`. |
 

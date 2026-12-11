@@ -2,6 +2,7 @@ import React from "react";
 import { notifyIfExpired } from "./account.js";
 import { stepsText, type CalcReference } from "@engcalc/core";
 import { StepsBlock, ReferenceBar, CompareBlock, CostTable, type Snapshot } from "./steps.js";
+import { ExplainBox } from "./ai.js";
 
 /* ═══════════════════════════════════════════════════════════════
    Folha de cálculo — specs 004 (PDF), 005 (UX da folha), 006 (links)
@@ -109,7 +110,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
       if (!response.ok) throw new Error(body.error || "Erro no cálculo");
       const conv = summary.length ? ["── CONVERSÃO DE UNIDADES ─────────────", ...summary].join("\n") + "\n" : "";
       const value = body.result.multi ? conv + body.result.value : body.result.value;
-      setResult({ ...body.result, value, conversions: summary, inputs: inputRows });
+      setResult({ ...body.result, value, conversions: summary, inputs: inputRows, payload: parsed });
       const firstLine = String(body.result.value).split("\n").find((l: string) => l.trim() && !l.startsWith("──"))?.trim() ?? "";
       const run: SavedRun = {
         areaKey, calcId: calc.id, calcName: calc.name,
@@ -170,6 +171,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
         {onSaveToProject && lastRun && <button className="btn-copy-report" onClick={() => onSaveToProject(lastRun)}>salvar no projeto</button>}
         <button className="btn-copy-report" title="Guarda este resultado como A. Mude os dados e calcule de novo para comparar." onClick={() => setPinned(snapshot(result))}>{pinned ? "fixar este como A" : "comparar alternativa"}</button>
       </div>}
+      {!result.error && <ExplainBox areaKey={areaKey} calcId={calc.id} values={result.payload} />}
       {!result.error && result.links?.length > 0 && <div className="result-links">
         <div className="ws-block-label">Próximo passo</div>
         {result.links.map((l: CalcLink, i: number) => <button key={i} className="btn-link" onClick={() => onOpenLink(l, calc.name)}>→ {l.label}</button>)}

@@ -20,7 +20,7 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 
 ## Fase 2 — Fundação de IA
 - [x] T2.1 Migração `007_ai_usage.sql` (tabela + índices), testada em Postgres em memória
-- [ ] T2.1b 👤 Autorizar `npm run db:migrate` no Neon (obrigatório antes do merge)
+- [x] T2.1b Migração aplicada no Neon (produção) em 2026-12-11, autorizada pelo usuário
 - [x] T2.2 `backend/src/ai.ts`: leitura de config (`AI_*`), `AiError`, cliente `fetch` com timeout de 25 s e `max_tokens` 3000 (medido: explicações gastam de 1.700 a 3.500 tokens no total)
 - [x] T2.3 Cotas: contagem usuário/min, usuário/dia, global/dia; `429` com `retryAfter`; registro `pending→ok/error/quota`; limpeza > 90 dias
 - [x] T2.4 Montagem de prompt tipada (`{calcName, inputs, report}`), sem campo de usuário/e-mail
@@ -28,12 +28,12 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 
 ## Fase 3 — F1: explicar resultado
 - [x] T3.0 Rodar 5 cálculos reais (viga, cabo, pilar, sapata, eixo) no OmniRoute: 5/5 responderam, em 5 a 12 s
-- [ ] T3.0b Ajustar o prompt: as respostas recitam números demais e explicam a marca ✗ mesmo quando ela não aparece
-- [ ] T3.1 `POST /api/ai/explain` em `app.ts` (`requireUser`, S2/S3/S4, recálculo no servidor, ignora resultado do navegador)
-- [ ] T3.2 Prompt de sistema (rascunho da spec) em `ai.ts` + truncamento 12.000 caracteres
-- [ ] T3.3 Verificação numérica E4 (números pt-BR, tolerância 0,5 %, ignora inteiros 0–20) + testes (número inventado vs. número do relatório)
-- [ ] T3.4 Front `ai.tsx`: `ExplainBox` (carregando, erro, texto puro, aviso C9, copiar) e botão em `worksheet.tsx` só com resultado válido
-- [ ] T3.5 Testes de rota: `401` sem login, `403` com `Origin` externo, `400` sem `values`, `404` cálculo inexistente
+- [x] T3.0b Prompt ajustado (no máximo 5 números, só as marcas presentes) e modelos comparados: `mmcode/MiniMax-M3` escolhido
+- [x] T3.1 `POST /api/ai/explain` em `app.ts` (`requireUser`, S2/S3/S4, recálculo no servidor, ignora resultado do navegador)
+- [x] T3.2 Prompt de sistema em `explain.ts` + truncamento 12.000 caracteres
+- [x] T3.3 Verificação numérica E4 (números pt-BR, aceita arredondamento, ignora inteiros 0–20) + testes (número inventado vs. número do relatório)
+- [x] T3.4 Front `ai.tsx`: `ExplainBox` (carregando, erro, texto puro, aviso C9, copiar) e botão em `worksheet.tsx` só com resultado válido e IA ligada (`GET /api/ai/status`)
+- [x] T3.5 Testes de rota: `401` sem login, `403` com `Origin` externo, `400` sem `values`, `404` cálculo inexistente
 
 ## Fase 4 — F3: achar o cálculo certo
 - [ ] T4.1 Gerar o catálogo compacto a partir de `DATA` e **medir tokens**; se > ~12 mil, implementar pré-filtro por palavras
@@ -44,9 +44,9 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 
 ## Fase 5 — Fechamento
 - [ ] T5.1 Admin: bloco `ai` em `/api/admin/usage` (7/30 dias, erros, cotas) e linha em `admin.tsx`
-- [ ] T5.2 `vercel.json`: `maxDuration` 30 em `api/index.ts` (CSP e rewrites intactos)
+- [x] T5.2 `vercel.json`: `maxDuration` 30 em `api/index.ts` (CSP e rewrites intactos)
 - [ ] T5.3 `npm audit`, `grep` no `apps/frontend/dist` para garantir que `AI_API_KEY`/URL do OmniRoute não aparecem
-- [ ] T5.4 👤 Criar na Vercel (Preview): `AI_ENABLED=true`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL=auto`; em Production deixar `AI_ENABLED=false`
+- [ ] T5.4 👤 Criar na Vercel (Preview): `AI_ENABLED=true`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL=mmcode/MiniMax-M3`; em Production deixar `AI_ENABLED=false`
 - [ ] T5.5 Deploy de preview e aceitação manual (checklist da spec): F1, F3, F4, derrubar o OmniRoute (`docker stop omniroute`), 401/403, admin, CSP
 - [ ] T5.6 👤 Ligar `AI_ENABLED=true` em Production depois da aceitação
 - [ ] T5.7 Atualizar `specs/README.md` (status 014 → ✔ implementada) e apagar a cópia local da chave (`rm ~/.omniroute-key`)

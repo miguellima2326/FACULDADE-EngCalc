@@ -68,8 +68,8 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
 1. `requireUser` → valida `areaKey/calcId/values` → `calculate()` no servidor.
 2. Monta prompt (relatório truncado em 12.000 caracteres) e chama o cliente.
 3. **Verificação numérica (E4):** extrai números da resposta (aceita `1.234,56` e `0,5`), compara com o
-   conjunto de números das entradas + relatório (normalizados, tolerância 0,5 %). Ignora inteiros de 0 a 20
-   (listas, "3 passos") e anos. Se sobrar número fora do conjunto → anexa o aviso E4.
+   conjunto de números das entradas + relatório (normalizados): vale se for um arredondamento de um número conhecido. Ignora inteiros de 0 a 20
+   (listas, "3 passos"). Se sobrar número fora do conjunto → anexa o aviso E4.
 4. Resposta `200 { text, warning? }`. Front mostra texto puro + aviso C9.
 
 ### F3 — `/api/ai/suggest`
