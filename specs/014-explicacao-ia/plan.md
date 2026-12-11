@@ -74,14 +74,13 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
 
 ### F3 — `/api/ai/suggest`
 1. Catálogo compacto gerado de `DATA` uma vez por processo: `area/id | nome — descrição | campos: id(rótulo,unidade)`.
-   **Medir o tamanho na tarefa T3.1.** Se passar de ~12 mil tokens, adicionar um pré-filtro por palavras
-   (mesma normalização da busca do índice) e enviar só os ~40 cálculos mais prováveis.
-2. Pede **somente JSON**: `{"suggestions":[{"areaKey","calcId","why","values":{}}]}`, no máximo 3.
+   Medido: ~5 mil tokens para os 30 cálculos, então vai inteiro, sem pré-filtro.
+2. Pede **somente JSON**: `{"suggestions":[{"id":"area/calculo","why","values":[{"field","quote","option?"}]}]}`, no máximo 3.
 3. Parser tolerante (extrai o primeiro objeto JSON); validação estrita no servidor: whitelist de
-   `areaKey/calcId`, chaves de `values` só dos campos do cálculo, número finito, e **valor só se aparece
-   literalmente no texto do usuário** (checagem por números do texto, S4). Uma nova tentativa se o JSON falhar.
+   `areaKey/calcId`, chaves de `values` só dos campos do cálculo, e **valor só se o trecho citado existe
+   no texto do usuário** (S4); `quantities.ts` converte para a unidade do campo. Uma nova tentativa se o JSON falhar.
 4. Front: cartões que abrem a folha pelo mesmo caminho de preenchimento já usado por `links`/`preset`
-   (confirmar em T4.3 como `main.tsx` repassa `preset`).
+   (`openCalc` com `checkOptions`, que avisa quais opções ficaram no padrão).
 
 ### Admin e operação
 - `GET /api/admin/usage` (já existe) ganha bloco `ai`: pedidos 7/30 dias, erros, cotas estouradas;

@@ -116,6 +116,11 @@ test("rota: sem login, banido ou expirado não usa a IA; outro site é barrado",
   assert.equal((await post({ origin: url, cookie: cookie("banido") })).status, 403);
   assert.equal((await post({ origin: "https://evil.example", cookie: cookie("ativo") })).status, 403);
   assert.equal((await post({ cookie: cookie("ativo") })).status, 403);
+  const sug = (headers: Record<string, string>) => fetch(`${url}/api/ai/suggest`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ text: "quero dimensionar um cabo" }) });
+  assert.equal((await sug({ origin: url })).status, 401);
+  assert.equal((await sug({ origin: url, cookie: cookie("banido") })).status, 401, "o primeiro acesso do banido já apagou a sessão");
+  assert.equal((await sug({ origin: url, cookie: cookie("expirado") })).status, 401);
+  assert.equal((await sug({ origin: "https://evil.example", cookie: cookie("ativo") })).status, 403);
   assert.equal((await mem.query(`select 1 from "ai_usage"`)).rows.length, 0);
 });
 

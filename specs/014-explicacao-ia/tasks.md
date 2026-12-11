@@ -36,11 +36,11 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 - [x] T3.5 Testes de rota: `401` sem login, `403` com `Origin` externo, `400` sem `values`, `404` cálculo inexistente
 
 ## Fase 4 — F3: achar o cálculo certo
-- [ ] T4.1 Gerar o catálogo compacto a partir de `DATA` e **medir tokens**; se > ~12 mil, implementar pré-filtro por palavras
-- [ ] T4.2 `POST /api/ai/suggest`: prompt "só JSON", parser tolerante, 1 nova tentativa, validação/whitelist (cálculo, campos, número finito, valor presente no texto)
-- [ ] T4.3 Confirmar como `main.tsx` repassa `preset` e reutilizar para abrir a folha preenchida
-- [ ] T4.4 Front: `SuggestBox` em `calc-index.tsx` (caixa, ≤ 500 caracteres, cartões "Abrir … — por quê", estado "não achei")
-- [ ] T4.5 Testes: calcId inexistente descartado, `values` filtrado, JSON lixo → 1 retry → 503, caso "chuveiro 7,5 kW a 20 m"
+- [x] T4.1 Gerar o catálogo compacto a partir de `DATA` e **medir tokens** (~5 mil: sem pré-filtro)
+- [x] T4.2 `POST /api/ai/suggest`: prompt "só JSON", parser tolerante, 1 nova tentativa, validação/whitelist (cálculo, campos, número finito, valor presente no texto)
+- [x] T4.3 Confirmar como `main.tsx` repassa `preset` e reutilizar para abrir a folha preenchida
+- [x] T4.4 Front: `SuggestBox` em `calc-index.tsx` (caixa, ≤ 500 caracteres, cartões "Abrir … — por quê", estado "não achei")
+- [x] T4.5 Testes: calcId inexistente descartado, `values` filtrado, JSON lixo → 1 retry → 503, caso "chuveiro 7,5 kW a 20 m"
 
 ## Fase 5 — Fechamento
 - [ ] T5.1 Admin: bloco `ai` em `/api/admin/usage` (7/30 dias, erros, cotas) e linha em `admin.tsx`

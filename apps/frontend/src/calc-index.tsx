@@ -1,5 +1,6 @@
 import React from "react";
 import { DATA } from "@engcalc/core";
+import { SuggestBox } from "./ai.js";
 
 const pad2 = (n: number) => String(n + 1).padStart(2, "0");
 
@@ -9,7 +10,7 @@ const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 function loadFavs(): string[] { try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
 const ALL_CALCS = Object.entries(DATA as Record<string, any>).flatMap(([a, ar]) => ar.calcs.map((c: any, i: number) => ({ a, areaLabel: ar.label as string, c, i, key: `${a}/${c.id}` })));
 
-export function CalcIndex({ area, areaKey, calcId, history, onOpen }: { area: any; areaKey: string; calcId: string | null; history: Array<{ areaKey: string; calcId: string }>; onOpen: (area: string, id: string) => void }) {
+export function CalcIndex({ area, areaKey, calcId, history, onOpen }: { area: any; areaKey: string; calcId: string | null; history: Array<{ areaKey: string; calcId: string }>; onOpen: (area: string, id: string, values?: Record<string, string>) => void }) {
   const [q, setQ] = React.useState("");
   const [favs, setFavs] = React.useState<string[]>(loadFavs);
   const toggleFav = (key: string) => setFavs((f) => { const next = f.includes(key) ? f.filter((x) => x !== key) : [...f, key]; localStorage.setItem(FAV_KEY, JSON.stringify(next)); return next; });
@@ -24,6 +25,7 @@ export function CalcIndex({ area, areaKey, calcId, history, onOpen }: { area: an
   return <section className="sheet" id="index-sheet">
     <div className="sheet-head"><span className="sheet-code">{results ? "BUS" : area.label.slice(0, 3).toUpperCase()}</span><span className="sheet-title">{results ? "Busca" : area.label}</span><span className="sheet-count">{results ? `${results.length} resultado(s) em todas as áreas` : `${area.calcs.length} cálculos · selecione um item`}</span></div>
     <div className="idx-search"><input type="search" placeholder="Buscar cálculo em todas as áreas (ex.: viga, cabo, curto, polia)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar cálculo" /></div>
+    <SuggestBox onOpen={onOpen} />
     {!results && (favoritos.length > 0 || recentes.length > 0) && <div className="idx-quick">
       {favoritos.length > 0 && <div className="idx-quick-row"><span className="idx-quick-k">★ Favoritos</span>{favoritos.map(chip)}</div>}
       {recentes.length > 0 && <div className="idx-quick-row"><span className="idx-quick-k">◷ Recentes</span>{recentes.map(chip)}</div>}

@@ -20,6 +20,8 @@ const unavailable = () => new AiError(503, "AI_UNAVAILABLE", "IA indisponível n
 
 /** Motivo interno da falha, seguro para log: nunca contém URL, chave ou resposta do provedor. */
 class ProviderError extends Error {}
+/** A resposta chegou, mas não serve (outro idioma, fora do formato): vale tentar mais uma vez. */
+class BadAnswer extends ProviderError {}
 
 /* ── Configuração: lida a cada chamada ── */
 const limit = (raw: string | undefined, fallback: number) => {
@@ -41,6 +43,8 @@ type Config = ReturnType<typeof aiConfig>;
 
 /* ── Cliente do OmniRoute (API compatível com a da OpenAI) ── */
 const TIMEOUT_MS = 25_000;
+/** Só tenta de novo se sobrar ao menos esta parte do tempo total. */
+const RETRY_SHARE = 0.3;
 /** Folgado: parte dos modelos gasta tokens "pensando" e devolve texto vazio se o limite for baixo. */
 const MAX_TOKENS = 3000;
 
@@ -69,7 +73,7 @@ async function callModel(cfg: Config, messages: Message[], doFetch: typeof fetch
   const raw = choice?.message?.content;
   const text = typeof raw === "string" ? raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim() : "";
   if (!text) throw new ProviderError("resposta vazia");
-  if (FOREIGN.test(text)) throw new ProviderError("resposta em outro alfabeto");
+  if (FOREIGN.test(text)) throw new BadAnswer("resposta em outro alfabeto");
   const tokens = data?.usage?.total_tokens;
   return { text, tokens: Number.isInteger(tokens) ? (tokens as number) : null };
 }
@@ -116,7 +120,10 @@ async function finish(db: Db, id: string, status: "ok" | "error", ms: number, to
 }
 
 /** Única porta de saída para a IA: confere se está ligada, aplica a cota, chama e registra. */
-export async function askAI(userId: string, kind: AiKind, messages: Message[], deps: Deps): Promise<string> {
+export async function askAI(userId: string, kind: AiKind, messages: Message[], deps: Deps): Promise<string>;
+/** Com `parse`, a resposta é lida no formato esperado; se `parse` lançar erro, a IA ganha uma segunda chance. */
+export async function askAI<T>(userId: string, kind: AiKind, messages: Message[], deps: Deps, parse: (text: string) => T): Promise<T>;
+export async function askAI(userId: string, kind: AiKind, messages: Message[], deps: Deps, parse: (text: string) => unknown = (t) => t): Promise<unknown> {
   const cfg = aiConfig(deps.env);
   if (!cfg.enabled) throw unavailable();
   let id: string;
@@ -125,11 +132,21 @@ export async function askAI(userId: string, kind: AiKind, messages: Message[], d
     console.error("[ia] falha ao consultar a cota");
     throw unavailable();
   }
-  const start = Date.now();
+  const start = Date.now(), total = deps.timeoutMs ?? TIMEOUT_MS;
+  const left = () => total - (Date.now() - start);
+  const attempt = async () => {
+    const { text, tokens } = await callModel(cfg, messages, deps.fetch ?? fetch, left());
+    let value: unknown;
+    try { value = parse(text); } catch { throw new BadAnswer("resposta fora do formato"); }
+    return { value, tokens };
+  };
   try {
-    const { text, tokens } = await callModel(cfg, messages, deps.fetch ?? fetch, deps.timeoutMs ?? TIMEOUT_MS);
+    const { value, tokens } = await attempt().catch((error) => {
+      if (error instanceof BadAnswer && left() > total * RETRY_SHARE) return attempt();
+      throw error;
+    });
     await finish(deps.db, id, "ok", Date.now() - start, tokens);
-    return text;
+    return value;
   } catch (error) {
     console.error(`[ia] ${kind}: ${error instanceof ProviderError ? error.message : "erro inesperado"}`);
     await finish(deps.db, id, "error", Date.now() - start, null);

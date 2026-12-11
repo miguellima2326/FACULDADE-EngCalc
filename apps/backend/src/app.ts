@@ -6,6 +6,7 @@ import { getAuth, ACCESS_TTL_MS, RESTORE_WINDOW_MS, masterEmails } from "./auth.
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { aiConfig, AiError } from "./ai.js";
 import { BadRequest, explainResult } from "./explain.js";
+import { suggestCalcs } from "./suggest.js";
 
 /**
  * Roteador único da API — usado tanto pelo servidor local (server.ts)
@@ -385,6 +386,11 @@ route("GET", /^\/api\/ai\/status$/, async (ctx) => {
 route("POST", /^\/api\/ai\/explain$/, async (ctx) => {
   const s = await requireUser(ctx); if (!s) return;
   json(ctx.response, 200, await explainResult(s.user.id, await ctx.body(), { db: getPool() }));
+});
+
+route("POST", /^\/api\/ai\/suggest$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  json(ctx.response, 200, await suggestCalcs(s.user.id, await ctx.body(), { db: getPool() }));
 });
 
 export const handle: Handler = async (request, response) => {

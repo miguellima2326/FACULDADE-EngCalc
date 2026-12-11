@@ -77,13 +77,26 @@ test("IA: desligada ou sem configuração → indisponível, sem chamada externa
 test("IA: falhas do provedor viram 'indisponível' sem vazar nada", async () => {
   const ruins = [
     send(401, { error: `segredo: ${KEY} inválida` }), send(500, "segredo"), send(200, "<html>segredo"), send(200, {}),
-    answer(""), answer(null), answer("<think>só pensou</think>"), answer("pela meta", "length"), answer("resiste ao 反复支持 do eixo"),
+    answer(""), answer(null), answer("<think>só pensou</think>"), answer("pela meta", "length"),
     (_: IncomingMessage, res: ServerResponse) => { res.writeHead(302, { location: `${baseUrl}/outro` }); res.end(); },
     (req: IncomingMessage) => { req.socket.destroy(); },
   ];
   for (const r of ruins) { reply = r; await rejects(ask("u1", { AI_USER_MINUTE: "99" }), 503, "AI_UNAVAILABLE"); }
   assert.equal(calls.length, ruins.length, "não deve seguir redirecionamento nem repetir");
   assert.ok((await usage()).every((u) => u.status === "error"));
+});
+
+test("IA: resposta em outro alfabeto ou fora do formato ganha uma segunda chance, numa cota só", async () => {
+  const bad = answer("resiste ao 反复支持 do eixo"), good = answer("Texto bom.");
+  reply = (q, r) => (calls.length === 1 ? bad : good)(q, r);
+  assert.equal(await ask(), "Texto bom.");
+  reply = bad; calls = [];
+  await rejects(ask(), 503, "AI_UNAVAILABLE");
+  assert.equal(calls.length, 2);
+  reply = answer("não é json"); calls = [];
+  await rejects(askAI("u1", "suggest", MSG, { db, env }, JSON.parse), 503, "AI_UNAVAILABLE");
+  assert.equal(calls.length, 2);
+  assert.deepEqual((await usage()).map((u) => u.status), ["ok", "error", "error"]);
 });
 
 test("IA: demora além do limite → indisponível", async () => {

@@ -69,8 +69,8 @@ Front (Vercel) → /api/ai/explain  e  /api/ai/suggest   (back na Vercel: login,
 |----|-----------|
 | S1 | `POST /api/ai/suggest` com `{ text }` (≤ 500 caracteres). Caixa "Descreva o que você precisa" no topo do índice (`calc-index.tsx`), ao lado da busca existente. |
 | S2 | O servidor monta o **catálogo compacto** a partir de `DATA` (área, id, nome, descrição curta, ids/rótulos dos campos) e pede à IA **só JSON**: até 3 sugestões `{ areaKey, calcId, why, values? }`. |
-| S3 | **Whitelist:** o servidor descarta qualquer `areaKey/calcId` que não exista no catálogo e qualquer chave de `values` que não seja campo do cálculo. Valor precisa ser número finito dentro da faixa física do campo (constituição §4). |
-| S4 | `values` só pode conter dados que o usuário **escreveu** no texto (ex.: "7,5 kW", "20 m"). A IA não chuta valor; o resto fica vazio para o usuário preencher. |
+| S3 | **Whitelist:** o servidor descarta qualquer `areaKey/calcId` que não exista no catálogo e qualquer chave de `values` que não seja campo do cálculo. Valor precisa ser número finito. A faixa física não fica no campo: quem recusa é o próprio cálculo, ao calcular (constituição §4). |
+| S4 | `values` só pode conter dados que o usuário **escreveu** no texto (ex.: "7,5 kW", "20 m"). A IA não chuta valor; o resto fica vazio para o usuário preencher. A IA aponta o **trecho** do texto; quem lê o número e converte a unidade é o servidor (`quantities.ts`). Número sem unidade, onde ela faz falta, é descartado. Opções não citadas ficam no padrão e a folha lista quais são. |
 | S5 | Cada sugestão vira um cartão "Abrir <cálculo> — <why>" que abre a folha com os valores pré-preenchidos (mesmo mecanismo de `links`, constituição §7). Se nada servir, mostra "Não achei um cálculo para isso" e sugere a busca por palavras. |
 | S6 | JSON inválido ou fora do esquema → `503 AI_UNAVAILABLE` (uma nova tentativa automática antes de falhar). |
 | S7 | O texto do usuário é dado, não instrução: a IA não tem ferramentas, e a saída passa pela whitelist S3. |
@@ -113,7 +113,7 @@ Front (Vercel) → /api/ai/explain  e  /api/ai/suggest   (back na Vercel: login,
 | F1: resposta cita "99,9 kN" que não está no relatório | texto com aviso E4 |
 | F3: `text` com 501 caracteres | `400` |
 | F3: IA devolve `calcId` que não existe | sugestão descartada |
-| F3: IA devolve valor não citado/fora da faixa ou campo inexistente | `values` filtrado |
+| F3: IA devolve valor não citado, de outra grandeza ou campo inexistente | `values` filtrado |
 | F3: IA devolve lixo (não JSON) | 1 nova tentativa, depois `503` |
 | F3: "chuveiro 7,5 kW a 20 m" com IA simulada | sugestão de elétrica com `potência=7,5` e `comprimento=20` |
 | Cotas: 21º pedido no dia / 4º no minuto / global | `429` |

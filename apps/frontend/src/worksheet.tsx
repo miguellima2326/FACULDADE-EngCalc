@@ -9,7 +9,7 @@ import { ExplainBox } from "./ai.js";
    ═══════════════════════════════════════════════════════════════ */
 
 export type CalcLink = { label: string; area: string; calcId: string; values: Record<string, number | string> };
-export type Preset = { values: Record<string, string>; origin?: string; units?: Record<string, number> };
+export type Preset = { values: Record<string, string>; origin?: string; units?: Record<string, number>; /** lista as opções que ficaram no padrão (valores vindos de texto livre) */ checkOptions?: boolean };
 export type SavedRun = {
   areaKey: string; calcId: string; calcName: string; inputSummary: string; resultStr: string;
   vals: Record<string, string>; report: string; inputs: Array<{ label: string; value: string; unit: string }>;
@@ -133,6 +133,8 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
     return { label: f.label, value: v === undefined || v === "" ? "—" : String(v), unit: u };
   });
 
+  const untouched = preset?.checkOptions ? calc.fields.filter((f: any) => f.type === "select" && values[f.id] === undefined && visible(f)) : [];
+
   return <div className="sheet ws" ref={sheetRef}>
     <div className="ws-head">
       <span className="ws-code">{areaKey.slice(0, 3).toUpperCase()}·01</span>
@@ -140,6 +142,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
       {calc.norma && <span className="norma-stamp">{calc.norma}</span>}
     </div>
     {preset?.origin && <div className="ws-origin">↳ valores vindos de: <b>{preset.origin}</b> — confira antes de calcular</div>}
+    {untouched.length > 0 && <div className="ws-origin">⚠ Você não falou destas opções e elas estão no padrão: {untouched.map((f: any, i: number) => <React.Fragment key={f.id}>{i > 0 && " · "}{f.label}: <b>{f.options[0].label}</b></React.Fragment>)}</div>}
     {calc.context && <Block label="Nota técnica"><p className="ws-note">{calc.context}</p></Block>}
     {calc.diagram && <Block label="Esquema"><div className="ws-diagram" dangerouslySetInnerHTML={{ __html: calc.diagram }} /></Block>}
     <Block label="Dados de entrada" extra={<span className="ws-tools">
