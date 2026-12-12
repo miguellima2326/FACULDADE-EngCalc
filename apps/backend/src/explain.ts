@@ -108,7 +108,8 @@ export async function explainResult(userId: string, payload: unknown, deps: Deps
   const data = recompute(payload);
   // o cliente não precisa do passo a passo, e sem ele o modelo responde mais rápido
   const messages = explainMessages(audience === "client" ? { ...data, report: data.report.split("── PASSO A PASSO")[0]!.trimEnd() } : data, audience);
-  const text = await askAI(userId, audience, messages, deps);
+  // duas chamadas iguais, vale a primeira boa: o modelo às vezes "pensa" sem parar (ver ai.ts)
+  const text = await askAI(userId, audience, messages, { parallel: 2, ...deps });
   const unknown = unknownNumbers(text, messages[1]!.content);
   return unknown.length
     ? { text, warning: `A IA citou ${unknown.length > 1 ? "números que não estão" : "um número que não está"} no relatório (${unknown.slice(0, 5).join("; ")}). Confira antes de usar.` }

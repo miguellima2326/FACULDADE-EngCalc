@@ -28,7 +28,7 @@ Legenda: 👤 = precisa do usuário.
 - [x] T4.4 Conferência visual (computador e celular, claro e escuro)
 
 ## Fase 5 — Fechamento
-- [ ] T5.1 Teste com a IA real: F5 em 3 cálculos (um com ✗) e F6 num projeto de 3 cálculos; medir tempo
+- [x] T5.1 Teste com a IA real (2026-12-12): F6 5 de 5 em 11–16 s; F5 com uma chamada só falhou 1 de 6, então F5 e F1 passaram a usar duas chamadas em paralelo: 8 de 8 em 2–17 s
 - [x] T5.2 Migração 008 aplicada no Neon (produção) em 2026-12-12, autorizada pelo usuário; dados iguais antes e depois
 - [ ] T5.3 👤 Aceitação local (checklist da spec)
-- [ ] T5.4 `npm test`, build, `grep` de segredos no `dist`; atualizar `specs/README.md`
+- [x] T5.4 `npm test`, build, `grep` de segredos no `dist`; atualizar `specs/README.md`

@@ -81,6 +81,8 @@ test("F5: texto para o cliente usa o prompt de leigo, o relatório do servidor e
   const cabo = { areaKey: "eletrica", calcId: "cabo_bt", values: { ...example("eletrica", "cabo_bt"), Iz: 300 } };
   const out = await explainResult("cliente-9", { ...cabo, email: "z@z.z", name: "Dona Maria" }, deps, "client");
   assert.deepEqual(out, { text: "Seu circuito precisa de cabos mais grossos antes da obra." });
+  assert.equal(sent.length, 2, "duas chamadas iguais ao mesmo tempo");
+  assert.equal(sent[0], sent[1]);
   const [system, user] = JSON.parse(sent[0]!).messages;
   assert.match(system.content, /WhatsApp/);
   assert.match(system.content, /Nunca diga que está tudo certo/);

@@ -37,7 +37,7 @@ Regras do fluxo:
 | 012 | [Endurecimento de segurança](012-seguranca/spec.md) | ✔ implementada · S9/S10 manuais |
 | 013 | [Passo a passo, exemplos de livro, comparação, orçamento e navegação](013-aprendizado-orcamento/spec.md) | ✔ implementada |
 | 014 | [IA: explicar resultado, achar o cálculo e ajuda nos campos](014-explicacao-ia/spec.md) | 📝 em revisão |
-| 015 | [IA para o trabalho: texto para o cliente e memorial descritivo](015-ia-trabalho/spec.md) | 📝 em revisão |
+| 015 | [IA para o trabalho: texto para o cliente e memorial descritivo](015-ia-trabalho/spec.md) | ✅ implementada (falta aceitação manual) |
 | —   | [Backlog de funcionalidades](backlog.md)                 | ideias restantes |
 
 Ordem sugerida: **003 → 001 → 002** (sem hospedagem nada vai ao ar; a 002 precisa do banco da 003).
