@@ -15,6 +15,7 @@ Priorizadas pelo critério "responder o que o engenheiro não tem" (constituiç�
 - **F-E5 Correção do fator de potência** — kvar do banco de capacitores: `Qc = P·(tan φ1 − tan φ2)`.
 - **F-E6 Motor** — corrente nominal a partir de cv/kW, η e cos φ; corrente de partida.
 - **F-E7 Condutor de proteção (PE) e eletroduto** — seção do PE (Tab. 58) e taxa de ocupação do eletroduto (40 %).
+- **F-E8 Corrente de aparelhos / tomada** — somar a potência dos aparelhos de um ponto ou circuito, achar a corrente (127/220 V) e dizer se a tomada (10/20 A) e o disjuntor aguentam. Pedido real no "achar o cálculo" ("ligar um PC de 750 W na tomada"); ver spec 016.
 
 ## Civil
 - **F-C1 ⭐ Curva IDF** — intensidade de chuva a partir de `i = K·TR^a/(t+b)^c` (parâmetros por cidade) usando o `tc` já calculado.
