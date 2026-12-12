@@ -4,7 +4,7 @@ import { calculate, DATA, CABLE_CATALOG } from "@engcalc/core";
 import { getPool } from "./db.js";
 import { getAuth, ACCESS_TTL_MS, RESTORE_WINDOW_MS, masterEmails } from "./auth.js";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
-import { aiConfig, AiError } from "./ai.js";
+import { aiConfig, AiError, aiSummary } from "./ai.js";
 import { BadRequest, explainResult } from "./explain.js";
 import { suggestCalcs } from "./suggest.js";
 
@@ -199,7 +199,7 @@ route("GET", /^\/api\/admin\/masters$/, async (ctx) => {
 route("GET", /^\/api\/admin\/stats$/, async (ctx) => {
   const s = await requireUser(ctx, "admin"); if (!s) return;
   const pool = getPool();
-  const [tot, perUser, top, perDay] = await Promise.all([
+  const [tot, perUser, top, perDay, ai] = await Promise.all([
     pool.query(`select count(*) filter (where "createdAt" > now() - interval '7 days')::int as d7,
                        count(*) filter (where "createdAt" > now() - interval '30 days')::int as d30,
                        count(*)::int as total,
@@ -216,8 +216,9 @@ route("GET", /^\/api\/admin\/stats$/, async (ctx) => {
                   left join (select date("createdAt") as dia, count(*) as n from "calc_history"
                               where "createdAt" > current_date - 14 group by 1) c on c.dia = d::date
                  order by d`),
+    aiSummary(pool),
   ]);
-  json(ctx.response, 200, { totals: tot.rows[0], perUser: perUser.rows, top: top.rows, perDay: perDay.rows });
+  json(ctx.response, 200, { totals: tot.rows[0], perUser: perUser.rows, top: top.rows, perDay: perDay.rows, ai });
 });
 
 route("GET", /^\/api\/admin\/audit$/, async (ctx) => {

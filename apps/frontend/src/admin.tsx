@@ -8,6 +8,7 @@ type Stats = {
   perUser: Array<{ name: string; email: string; n: number; ultimo: string | null }>;
   top: Array<{ areaKey: string; calcId: string; calcName: string; n: number }>;
   perDay: Array<{ dia: string; n: number }>;
+  ai: { d1: number; d7: number; d30: number; explain30: number; suggest30: number; errors30: number; quota30: number; avgMs: number | null; enabled: boolean; globalDaily: number };
 };
 type Audit = { id: number; actorEmail: string; action: string; targetEmail: string | null; details: Record<string, string>; createdAt: string };
 
@@ -49,6 +50,12 @@ function Usage() {
       <span className="top-bar"><span style={{ width: `${(t.n / topMax) * 100}%` }} /></span>
       <span className="top-n">{t.n}</span>
     </div>)}</div>
+    <div className="ws-block-label">Uso da IA — {s.ai.enabled ? "ligada" : "desligada"}</div>
+    <div className="kpis">
+      {[["Últimas 24 h", `${s.ai.d1}/${s.ai.globalDaily}`], ["Pedidos (7 d)", s.ai.d7], ["Pedidos (30 d)", s.ai.d30], ["Falhas (30 d)", s.ai.errors30]].map(([k, v]) =>
+        <div className="kpi" key={k as string}><span>{k}</span><b>{v}</b></div>)}
+    </div>
+    <p className="ai-note">Em 30 dias: {s.ai.explain30} de explicação e {s.ai.suggest30} de busca de cálculo. Barrados pelo limite: {s.ai.quota30}.{s.ai.avgMs !== null && ` Tempo médio: ${(s.ai.avgMs / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s.`} O texto dos pedidos não é guardado.</p>
     <div className="ws-block-label">Uso por usuário (30 dias)</div>
     <table className="utable"><thead><tr><th>Usuário</th><th>Cálculos</th><th>Último</th></tr></thead>
       <tbody>{s.perUser.map((u) => <tr key={u.email}><td><b>{u.name}</b><span className="hist-sub">{u.email}</span></td><td className="pd-num">{u.n}</td><td className="hist-sub">{u.ultimo ? when(u.ultimo) : "—"}</td></tr>)}</tbody>

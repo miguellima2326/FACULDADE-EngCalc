@@ -43,12 +43,12 @@ Cada task fecha com `npm test` verde e `npm run build` sem erro.
 - [x] T4.5 Testes: calcId inexistente descartado, `values` filtrado, JSON lixo → 1 retry → 503, caso "chuveiro 7,5 kW a 20 m"
 
 ## Fase 5 — Fechamento
-- [ ] T5.1 Admin: bloco `ai` em `/api/admin/usage` (7/30 dias, erros, cotas) e linha em `admin.tsx`
+- [x] T5.1 Admin: bloco `ai` em `/api/admin/stats` (7/30 dias, erros, cotas) e linha em `admin.tsx`
 - [x] T5.2 `vercel.json`: `maxDuration` 30 em `api/index.ts` (CSP e rewrites intactos)
-- [ ] T5.3 `npm audit`, `grep` no `apps/frontend/dist` para garantir que `AI_API_KEY`/URL do OmniRoute não aparecem
-- [ ] T5.4 👤 Criar na Vercel (Preview): `AI_ENABLED=true`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL=mmcode/MiniMax-M3`; em Production deixar `AI_ENABLED=false`
-- [ ] T5.5 Deploy de preview e aceitação manual (checklist da spec): F1, F3, F4, derrubar o OmniRoute (`docker stop omniroute`), 401/403, admin, CSP
-- [ ] T5.6 👤 Ligar `AI_ENABLED=true` em Production depois da aceitação
+- [ ] T5.3 `grep` no `apps/frontend/dist` e no histórico da branch: sem chave nem endereço (ok em 2026-12-11). Falta: `npm audit` aponta 3 pacotes antigos de desenvolvimento (vite, cross-spawn, source-map-js); corrigir em commit separado
+- [ ] T5.4 👤 Aceitação **local**: `AI_*` no `.env.local`, entrar em `localhost:5173` e seguir o checklist da spec. O preview da Vercel não serve: o login do Google só aceita o endereço de produção e o localhost
+- [ ] T5.5 👤 Criar na Vercel (Production): `AI_ENABLED=false`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL=mmcode/MiniMax-M3`; depois PR e merge (o código entra desligado)
+- [ ] T5.6 👤 Mudar `AI_ENABLED=true` em Production, refazer o deploy e repetir o checklist no site
 - [ ] T5.7 Atualizar `specs/README.md` (status 014 → ✔ implementada) e apagar a cópia local da chave (`rm ~/.omniroute-key`)
 
 ## Itens do lado da VPS (já feitos / manutenção)

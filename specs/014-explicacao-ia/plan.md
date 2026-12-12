@@ -83,12 +83,12 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
    (`openCalc` com `checkOptions`, que avisa quais opções ficaram no padrão).
 
 ### Admin e operação
-- `GET /api/admin/usage` (já existe) ganha bloco `ai`: pedidos 7/30 dias, erros, cotas estouradas;
+- `GET /api/admin/stats` (já existe) ganha bloco `ai`: pedidos 7/30 dias, erros, cotas estouradas;
   `admin.tsx` mostra uma linha. Nada de prompt/resposta guardado.
 - `vercel.json`: `functions["api/index.ts"].maxDuration = 30`. Rewrites/CSP **não mudam**.
 - Variáveis na Vercel (**você** cria; a chave não passa por mim): `AI_ENABLED=false` (primeiro),
-  `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL=auto`, cotas opcionais. Preview e Production separados.
-- Rollback: `AI_ENABLED=false` (instantâneo, sem deploy). Reverter o PR remove o código;
+  `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL=mmcode/MiniMax-M3`, cotas opcionais.
+- Rollback: `AI_ENABLED=false` (sem mexer no código; a Vercel exige refazer o deploy). Reverter o PR remove o código;
   a tabela `ai_usage` pode ficar (inofensiva).
 
 ## Testes
@@ -96,7 +96,7 @@ deixa o app idêntico ao de hoje (exceto os "?" da F4, que não dependem de IA).
 - `apps/backend/test/ai.test.ts` com **servidor HTTP falso** no lugar do OmniRoute e **Postgres em memória** (PGlite, só desenvolvimento), que roda as migrações reais:
   cobre toda a tabela de casos da spec. O script raiz `npm test` passa a rodar core **e** backend.
 - Rota: teste de fumaça de `401` sem sessão e `403` com `Origin` externo, no estilo da spec 012.
-- Manual: checklist de aceitação da spec, em preview, com `AI_ENABLED=true` só no preview.
+- Manual: checklist de aceitação da spec, primeiro em localhost (o login não funciona no preview).
 
 ## Riscos e mitigação
 | Risco | Mitigação |

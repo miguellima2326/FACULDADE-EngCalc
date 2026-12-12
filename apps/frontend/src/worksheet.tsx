@@ -2,7 +2,7 @@ import React from "react";
 import { notifyIfExpired } from "./account.js";
 import { stepsText, type CalcReference } from "@engcalc/core";
 import { StepsBlock, ReferenceBar, CompareBlock, CostTable, type Snapshot } from "./steps.js";
-import { ExplainBox } from "./ai.js";
+import { useExplain, shortLabel } from "./ai.js";
 
 /* ═══════════════════════════════════════════════════════════════
    Folha de cálculo — specs 004 (PDF), 005 (UX da folha), 006 (links)
@@ -35,7 +35,7 @@ const AREA_LABEL: Record<string, string> = { mecanica: "Mecânica", civil: "Civi
 function FieldLabel({ field }: { field: any }) {
   const [open, setOpen] = React.useState(false);
   const id = `help-${field.id}`;
-  const text = <label className="field-label" htmlFor={`in-${field.id}`}>{field.label}{field.optional && <span className="field-opt"> (opcional)</span>}</label>;
+  const text = <label className="field-label" htmlFor={`in-${field.id}`}>{field.label}{field.optional && !/opcional/i.test(field.label) && <span className="field-opt"> (opcional)</span>}</label>;
   if (!field.help) return text;
   return <>
     <div className="field-label-wrap">
@@ -133,6 +133,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
     return { label: f.label, value: v === undefined || v === "" ? "—" : String(v), unit: u };
   });
 
+  const ai = useExplain(areaKey, calc.id, result && !result.error ? result.payload : undefined);
   const untouched = preset?.checkOptions ? calc.fields.filter((f: any) => f.type === "select" && values[f.id] === undefined && visible(f)) : [];
 
   return <div className="sheet ws" ref={sheetRef}>
@@ -141,8 +142,10 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
       <span className="ws-title">{calc.name}</span>
       {calc.norma && <span className="norma-stamp">{calc.norma}</span>}
     </div>
-    {preset?.origin && <div className="ws-origin">↳ valores vindos de: <b>{preset.origin}</b> — confira antes de calcular</div>}
-    {untouched.length > 0 && <div className="ws-origin">⚠ Você não falou destas opções e elas estão no padrão: {untouched.map((f: any, i: number) => <React.Fragment key={f.id}>{i > 0 && " · "}{f.label}: <b>{f.options[0].label}</b></React.Fragment>)}</div>}
+    {preset?.origin && <div className="ws-origin">↳ valores vindos de: <b>{preset.origin}</b> — confira antes de calcular
+      {untouched.length > 0 && <div className="ws-origin-warn">⚠ Você não disse estas opções, então ficaram no padrão. Troque se não for o seu caso:
+        <span className="ws-origin-list">{untouched.map((f: any) => <span className="ai-chip" key={f.id}>{shortLabel(f.label)}: <b>{shortLabel(f.options[0].label)}</b></span>)}</span></div>}
+    </div>}
     {calc.context && <Block label="Nota técnica"><p className="ws-note">{calc.context}</p></Block>}
     {calc.diagram && <Block label="Esquema"><div className="ws-diagram" dangerouslySetInnerHTML={{ __html: calc.diagram }} /></Block>}
     <Block label="Dados de entrada" extra={<span className="ws-tools">
@@ -173,8 +176,9 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
         <button className="btn-copy-report" onClick={() => window.print()}>gerar PDF</button>
         {onSaveToProject && lastRun && <button className="btn-copy-report" onClick={() => onSaveToProject(lastRun)}>salvar no projeto</button>}
         <button className="btn-copy-report" title="Guarda este resultado como A. Mude os dados e calcule de novo para comparar." onClick={() => setPinned(snapshot(result))}>{pinned ? "fixar este como A" : "comparar alternativa"}</button>
+        {ai.button}
       </div>}
-      {!result.error && <ExplainBox areaKey={areaKey} calcId={calc.id} values={result.payload} />}
+      {!result.error && ai.panel}
       {!result.error && result.links?.length > 0 && <div className="result-links">
         <div className="ws-block-label">Próximo passo</div>
         {result.links.map((l: CalcLink, i: number) => <button key={i} className="btn-link" onClick={() => onOpenLink(l, calc.name)}>→ {l.label}</button>)}

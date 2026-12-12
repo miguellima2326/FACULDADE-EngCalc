@@ -41,6 +41,23 @@ export function aiConfig(env: Env = process.env) {
 }
 type Config = ReturnType<typeof aiConfig>;
 
+/** Resumo para o admin. Só contagens: o texto dos pedidos nunca é guardado. */
+export async function aiSummary(db: Db, env: Env = process.env) {
+  const { rows: [r] } = await db.query(
+    `select count(*) filter (where "createdAt" > now() - interval '1 day' and "status" not in ('quota', 'error'))::int as "d1",
+            count(*) filter (where "createdAt" > now() - interval '7 days' and "status" <> 'quota')::int as "d7",
+            count(*) filter (where "status" <> 'quota')::int as "d30",
+            count(*) filter (where "kind" = 'explain' and "status" <> 'quota')::int as "explain30",
+            count(*) filter (where "kind" = 'suggest' and "status" <> 'quota')::int as "suggest30",
+            -- 'pending' antigo = a função foi interrompida antes de registrar o fim
+            count(*) filter (where "status" = 'error' or ("status" = 'pending' and "createdAt" < now() - interval '2 minutes'))::int as "errors30",
+            count(*) filter (where "status" = 'quota')::int as "quota30",
+            (avg("ms") filter (where "status" = 'ok'))::int as "avgMs"
+       from "ai_usage" where "createdAt" > now() - interval '30 days'`);
+  const cfg = aiConfig(env);
+  return { ...r, enabled: cfg.enabled, globalDaily: cfg.globalDaily };
+}
+
 /* ── Cliente do OmniRoute (API compatível com a da OpenAI) ── */
 const TIMEOUT_MS = 25_000;
 /** Só tenta de novo se sobrar ao menos esta parte do tempo total. */

@@ -90,7 +90,8 @@ before(async () => {
     await mem.query(`insert into "user"("id","name","email","emailVerified","banned","createdAt","updatedAt") values ($1,$1,$1||'@x',true,$2,now(),now())`, [id, banned]);
     await mem.query(`insert into "session"("id","token","userId","expiresAt","accessExpiresAt","createdAt","updatedAt") values ($1,$1,$1,now()+interval '5 hours',now()+$2::interval,now(),now())`, [id, access]);
   };
-  await login("ativo", false, "1 hour"); await login("banido", true, "1 hour"); await login("expirado", false, "-1 minute");
+  await login("ativo", false, "1 hour"); await login("banido", true, "1 hour"); await login("expirado", false, "-1 minute"); await login("chefe", false, "1 hour");
+  await mem.query(`update "user" set "role" = 'admin' where "id" = 'chefe'`);
 
   ia = createServer((_, res) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "Explicação." } }] })); }).listen(0, "127.0.0.1");
   await once(ia, "listening");
@@ -142,4 +143,18 @@ test("rota: logado recebe a explicação; acima da cota → 429 com prazo; IA de
   assert.equal(off.status, 503);
   assert.equal((await off.json()).code, "AI_UNAVAILABLE");
   assert.deepEqual(await (await fetch(`${url}/api/ai/status`, { headers: h })).json(), { enabled: false });
+});
+
+test("admin: resumo da IA conta pedidos, falhas e limites; só admin vê e nenhum texto aparece", async () => {
+  await mem.exec(`delete from "ai_usage";
+    insert into "ai_usage"("userId","kind","status","ms","createdAt") values
+      ('ativo','explain','ok',4000,now()), ('ativo','suggest','ok',6000,now()-interval '3 days'), (null,'explain','error',25000,now()),
+      ('ativo','explain','quota',null,now()), ('ativo','suggest','pending',null,now()-interval '10 days'), ('ativo','explain','pending',null,now()),
+      ('ativo','explain','ok',9000,now()-interval '40 days')`);
+  const get = (who: string) => fetch(`${url}/api/admin/stats`, { headers: { cookie: cookie(who) } });
+  assert.equal((await get("ativo")).status, 403);
+  const { ai: resumo } = await (await get("chefe")).json();
+  assert.deepEqual(resumo, { d1: 2, d7: 4, d30: 5, explain30: 3, suggest30: 2, errors30: 2, quota30: 1, avgMs: 5000, enabled: false, globalDaily: 300 });
+  await mem.exec(`delete from "ai_usage"`);
+  assert.equal((await (await get("chefe")).json()).ai.avgMs, null);
 });

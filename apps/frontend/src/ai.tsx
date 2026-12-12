@@ -33,15 +33,18 @@ async function callAI(route: "explain" | "suggest", body: unknown, signal: Abort
 
 type State = { kind: "idle" | "busy" } | { kind: "done"; text: string; warning?: string } | { kind: "error"; message: string };
 
-/** `values` são as entradas do resultado que está na tela, não o que foi digitado depois. */
-export function ExplainBox({ areaKey, calcId, values }: { areaKey: string; calcId: string; values: Record<string, number | string | null> }) {
+/**
+ * "Explicar com IA": devolve o botão (vai na fileira copiar · gerar PDF) e o painel (logo abaixo dela).
+ * `values` são as entradas do resultado que está na tela, não o que foi digitado depois.
+ */
+export function useExplain(areaKey: string, calcId: string, values: Record<string, number | string | null> | undefined) {
   const enabled = useAiEnabled();
   const [st, setSt] = React.useState<State>({ kind: "idle" });
   const [copied, setCopied] = React.useState(false);
   const pending = React.useRef<AbortController | null>(null);
   // resultado novo: descarta a explicação antiga e cancela a que estiver a caminho
   React.useEffect(() => { setSt({ kind: "idle" }); setCopied(false); return () => pending.current?.abort(); }, [values]);
-  if (!enabled) return null;
+  if (!enabled || !values) return { button: null, panel: null };
 
   const explain = async () => {
     const ctl = new AbortController();
@@ -54,20 +57,21 @@ export function ExplainBox({ areaKey, calcId, values }: { areaKey: string; calcI
     try { await navigator.clipboard.writeText([d.text, d.warning && `⚠ ${d.warning}`, DISCLAIMER].filter(Boolean).join("\n\n")); setCopied(true); } catch { /* sem permissão: o texto segue selecionável */ }
   };
 
-  return <div className="ai-box">
-    {st.kind !== "done" && <button type="button" className="btn-link" onClick={explain} disabled={st.kind === "busy"}>{st.kind === "busy" ? "Lendo o relatório…" : st.kind === "error" ? "Tentar de novo" : "Explicar com IA"}</button>}
-    <div aria-live="polite">
-      {st.kind === "busy" && <p className="ai-note">Costuma levar de 5 a 15 segundos.</p>}
-      {st.kind === "error" && <p className="ai-warn">{st.message}</p>}
-      {st.kind === "done" && <>
-        <div className="ws-block-label" style={{ padding: 0 }}>Explicação</div>
-        <p className="ai-text">{st.text}</p>
-        {st.warning && <p className="ai-warn">⚠ {st.warning}</p>}
-        <p className="ai-note">{DISCLAIMER}</p>
-      </>}
-    </div>
-    {st.kind === "done" && <button type="button" className={`btn-copy-report${copied ? " copied" : ""}`} onClick={() => copy(st)}>{copied ? "copiado" : "copiar explicação"}</button>}
+  const button = st.kind === "done" ? null
+    : <button type="button" className="btn-copy-report btn-ai" onClick={explain} disabled={st.kind === "busy"} aria-busy={st.kind === "busy"}>
+      {st.kind === "busy" ? "explicando…" : st.kind === "error" ? "tentar explicar de novo" : "✦ explicar com IA"}</button>;
+  const panel = <div aria-live="polite">
+    {st.kind === "busy" && <p className="ai-status">A IA está lendo o relatório. Costuma levar de 5 a 15 segundos.</p>}
+    {st.kind === "error" && <p className="ai-status ai-warn">{st.message}</p>}
+    {st.kind === "done" && <section className="ai-box" aria-label="Explicação feita por IA">
+      <div className="ai-box-head"><span className="ws-block-label">Explicação · IA</span>
+        <button type="button" className={`btn-copy-report${copied ? " copied" : ""}`} onClick={() => copy(st)}>{copied ? "copiado" : "copiar"}</button></div>
+      <div className="ai-text">{st.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p.trim()}</p>)}</div>
+      {st.warning && <p className="ai-warn">⚠ {st.warning}</p>}
+      <p className="ai-note">{DISCLAIMER}</p>
+    </section>}
   </div>;
+  return { button, panel };
 }
 
 /* ── F3: achar o cálculo certo ── */
@@ -75,9 +79,11 @@ type Suggestion = { areaKey: string; calcId: string; why: string; values: Record
 type Find = { kind: "idle" | "busy" } | { kind: "done"; list: Suggestion[] } | { kind: "error"; message: string };
 const MAX_TEXT = 500;
 
-/** O que já vai preenchido, em texto, para a pessoa conferir antes de abrir. */
-const filled = (calc: any, values: Record<string, string>) => calc.fields.filter((f: any) => values[f.id] !== undefined).map((f: any) =>
-  `${f.label}: ${f.options ? f.options.find((o: any) => o.value === values[f.id])?.label : `${values[f.id]!.replace(".", ",")} ${/^(—)?$/.test(f.hint ?? "") ? "" : f.hint}`.trim()}`);
+/** Nome curto: "P — potência ativa" vira "P"; "Trifásico (3 condutores)" vira "Trifásico". */
+export const shortLabel = (label: string) => { const head = label.split(/ — | \(/)[0]!.trim(); return head.length <= 28 ? head : label; };
+/** Os números que já vão preenchidos, curtos, para a pessoa conferir antes de abrir. */
+const filled = (calc: any, values: Record<string, string>): string[] => calc.fields.filter((f: any) => !f.options && values[f.id] !== undefined).map((f: any) =>
+  `${shortLabel(f.label)} = ${values[f.id]!.replace(".", ",")}${/^(—)?$/.test(f.hint ?? "") ? "" : ` ${f.hint}`}`);
 
 export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: string, values: Record<string, string>) => void }) {
   const enabled = useAiEnabled();
@@ -98,10 +104,13 @@ export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: strin
   };
 
   return <details className="ai-find">
-    <summary>Não sabe qual cálculo usar? Descreva o que você precisa</summary>
+    <summary><span className="ai-find-k">IA</span> Não sabe qual cálculo usar? Descreva o que você precisa</summary>
     <form onSubmit={(e) => { e.preventDefault(); find(); }}>
-      <textarea value={text} maxLength={MAX_TEXT} rows={3} aria-label="Descreva o que você precisa" placeholder="Ex.: preciso ligar um chuveiro de 7,5 kW a 20 m do quadro" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); find(); } }} />
-      <button type="submit" className="btn-link" disabled={!ready}>{st.kind === "busy" ? "Procurando…" : "Achar cálculo"}</button>
+      <textarea value={text} maxLength={MAX_TEXT} rows={2} aria-label="Descreva o que você precisa" placeholder="Ex.: preciso ligar um chuveiro de 7,5 kW a 20 m do quadro" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); find(); } }} />
+      <div className="ai-find-bar">
+        <span className="ai-count">{text.length}/{MAX_TEXT}</span>
+        <button type="submit" className="btn-link" disabled={!ready}>{st.kind === "busy" ? "Procurando…" : "Achar cálculo"}</button>
+      </div>
     </form>
     <div aria-live="polite">
       {st.kind === "busy" && <p className="ai-note">Costuma levar de 5 a 15 segundos.</p>}
@@ -113,9 +122,9 @@ export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: strin
           if (!calc) return null;
           const ready = filled(calc, s.values);
           return <button type="button" className="ai-card" key={`${s.areaKey}/${s.calcId}`} onClick={() => onOpen(s.areaKey, s.calcId, s.values)}>
-            <span className="calc-name">{calc.name}</span>
+            <span className="ai-card-head"><span className="ai-card-name">{calc.name}</span><span className="ai-card-go" aria-hidden="true">abrir →</span></span>
             {s.why && <span className="ai-card-why">{s.why}</span>}
-            {ready.length > 0 && <span className="ai-card-vals">Já preenchido: {ready.join(" · ")}</span>}
+            {ready.length > 0 && <span className="ai-card-vals">{ready.map((v: string) => <span className="ai-chip" key={v}>{v}</span>)}</span>}
           </button>;
         })}
         <p className="ai-note">Sugestão feita por IA. Confira se o cálculo serve e se os valores estão certos antes de calcular.</p>
