@@ -389,6 +389,11 @@ route("POST", /^\/api\/ai\/explain$/, async (ctx) => {
   json(ctx.response, 200, await explainResult(s.user.id, await ctx.body(), { db: getPool() }));
 });
 
+route("POST", /^\/api\/ai\/client-text$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  json(ctx.response, 200, await explainResult(s.user.id, await ctx.body(), { db: getPool() }, "client"));
+});
+
 route("POST", /^\/api\/ai\/suggest$/, async (ctx) => {
   const s = await requireUser(ctx); if (!s) return;
   json(ctx.response, 200, await suggestCalcs(s.user.id, await ctx.body(), { db: getPool() }));

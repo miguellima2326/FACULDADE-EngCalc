@@ -83,6 +83,7 @@ Aviso de rascunho com apoio de IA                      (código)
 ## Riscos
 - **A IA pode afirmar algo tecnicamente errado no texto corrido.** Mitigação: números e verificações saem do código; aviso de rascunho; verificação de números (K3); o profissional revisa e assina.
 - **Tempo:** muitos cálculos deixam a resposta lenta. Mitigação: limite de 20 cálculos e IA só no texto corrido.
+- **Modelo que "pensa" sem parar:** nos testes de 2026-12-12, cerca de 1 em 5 pedidos estourava o limite de tokens em ~20 s, sem relação com o tamanho do pedido. Mitigação: nova tentativa automática (a 2ª costuma sair em 5–15 s), função da Vercel com 60 s e IA com 50 s. Se as duas falharem, a tela pede para tentar de novo.
 - **Relatório salvo antigo:** se um cálculo mudou depois de salvo, o memorial mostra o resultado da época. É o comportamento esperado (o que foi entregue fica como estava).
 
 ## Testes de aceitação (automáticos)

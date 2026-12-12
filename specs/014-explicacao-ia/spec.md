@@ -46,7 +46,7 @@ Front (Vercel) → /api/ai/explain  e  /api/ai/suggest   (back na Vercel: login,
 | ID | Requisito | Onde |
 |----|-----------|------|
 | C1 | Rotas exigem login (`requireUser`: banido/sessão expirada incluídos) e respeitam S2 (`no-store`), S3 (origem) e S4 (≤ 256 KB). | `backend/src/app.ts` |
-| C2 | Cliente único do OmniRoute em `backend/src/ai.ts`: timeout 25 s, `max_tokens` ≥ 800 (o modelo "pensa" e pode devolver vazio se for baixo), `AI_MODEL=auto`. | `ai.ts` |
+| C2 | Cliente único do OmniRoute em `backend/src/ai.ts`: timeout 50 s (era 25 s; mudou na spec 015), `max_tokens` ≥ 800 (o modelo "pensa" e pode devolver vazio se for baixo), `AI_MODEL=auto`. | `ai.ts` |
 | C3 | **Cotas** por usuário (dia e minuto) e global, na tabela `ai_usage`; estouro → `429` com mensagem e horário de liberação. F1 e F3 dividem a mesma cota. | migração 007 |
 | C4 | **Falha graciosa:** erro, timeout, resposta vazia ou `AI_ENABLED=false` → `503 { code: "AI_UNAVAILABLE" }`. O front mostra "IA indisponível no momento" e nada mais quebra. | `app.ts`, front |
 | C5 | **Privacidade:** o prompt leva só dados técnicos (cálculo, entradas, relatório, texto do usuário). Nunca nome, e-mail, id ou dados de projeto. Provedores gratuitos podem registrar prompts. | `ai.ts` |

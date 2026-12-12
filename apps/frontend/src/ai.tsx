@@ -21,7 +21,7 @@ function useAiEnabled() {
 
 const OFFLINE = "Não foi possível falar com o servidor.";
 /** Chama uma rota de IA. `null` = cancelado. Erros viram uma mensagem pronta para a tela. */
-async function callAI(route: "explain" | "suggest", body: unknown, signal: AbortSignal): Promise<{ data: any } | { error: string } | null> {
+async function callAI(route: "explain" | "suggest" | "client-text", body: unknown, signal: AbortSignal): Promise<{ data: any } | { error: string } | null> {
   try {
     const r = await fetch(`/api/ai/${route}`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
     const b = await r.json().catch(() => null);
@@ -33,42 +33,67 @@ async function callAI(route: "explain" | "suggest", body: unknown, signal: Abort
 
 type State = { kind: "idle" | "busy" } | { kind: "done"; text: string; warning?: string } | { kind: "error"; message: string };
 
+const CLIENT_NOTE = "Texto gerado com apoio de IA. Revise antes de enviar: quem responde pelo serviço é você.";
+type TextKind = "explain" | "client";
+const LABEL: Record<TextKind, { idle: string; busy: string; retry: string; title: string; wait: string }> = {
+  explain: { idle: "✦ explicar com IA", busy: "explicando…", retry: "tentar explicar de novo", title: "Explicação · IA", wait: "A IA está lendo o relatório. Costuma levar de 5 a 20 segundos." },
+  client: { idle: "✦ texto para o cliente", busy: "escrevendo…", retry: "tentar o texto de novo", title: "Texto para o cliente · IA", wait: "A IA está escrevendo a mensagem. Costuma levar de 5 a 20 segundos." },
+};
+const ROUTE: Record<TextKind, "explain" | "client-text"> = { explain: "explain", client: "client-text" };
+
 /**
- * "Explicar com IA": devolve o botão (vai na fileira copiar · gerar PDF) e o painel (logo abaixo dela).
+ * Texto da IA sobre o resultado na tela: "explicar com IA" (spec 014) ou "texto para o cliente" (spec 015).
+ * Devolve o botão (vai na fileira copiar · gerar PDF) e o painel (logo abaixo dela).
  * `values` são as entradas do resultado que está na tela, não o que foi digitado depois.
  */
-export function useExplain(areaKey: string, calcId: string, values: Record<string, number | string | null> | undefined) {
+export function useAiText(kind: TextKind, areaKey: string, calcId: string, values: Record<string, number | string | null> | undefined) {
   const enabled = useAiEnabled();
   const [st, setSt] = React.useState<State>({ kind: "idle" });
+  const [draft, setDraft] = React.useState("");
   const [copied, setCopied] = React.useState(false);
   const pending = React.useRef<AbortController | null>(null);
-  // resultado novo: descarta a explicação antiga e cancela a que estiver a caminho
+  // resultado novo: descarta o texto antigo e cancela o que estiver a caminho
   React.useEffect(() => { setSt({ kind: "idle" }); setCopied(false); return () => pending.current?.abort(); }, [values]);
   if (!enabled || !values) return { button: null, panel: null };
+  const L = LABEL[kind];
 
-  const explain = async () => {
+  const run = async () => {
     const ctl = new AbortController();
     pending.current = ctl;
     setSt({ kind: "busy" });
-    const r = await callAI("explain", { areaKey, calcId, values }, ctl.signal);
-    if (r) setSt("data" in r ? { kind: "done", text: r.data.text, warning: r.data.warning } : { kind: "error", message: r.error });
+    const r = await callAI(ROUTE[kind], { areaKey, calcId, values }, ctl.signal);
+    if (!r) return;
+    if ("data" in r) { setDraft(r.data.text); setSt({ kind: "done", text: r.data.text, warning: r.data.warning }); }
+    else setSt({ kind: "error", message: r.error });
   };
-  const copy = async (d: { text: string; warning?: string }) => {
-    try { await navigator.clipboard.writeText([d.text, d.warning && `⚠ ${d.warning}`, DISCLAIMER].filter(Boolean).join("\n\n")); setCopied(true); } catch { /* sem permissão: o texto segue selecionável */ }
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(true); } catch { /* sem permissão: o texto segue selecionável */ }
   };
 
   const button = st.kind === "done" ? null
-    : <button type="button" className="btn-copy-report btn-ai" onClick={explain} disabled={st.kind === "busy"} aria-busy={st.kind === "busy"}>
-      {st.kind === "busy" ? "explicando…" : st.kind === "error" ? "tentar explicar de novo" : "✦ explicar com IA"}</button>;
+    : <button type="button" className="btn-copy-report btn-ai" onClick={run} disabled={st.kind === "busy"} aria-busy={st.kind === "busy"}>
+      {st.kind === "busy" ? L.busy : st.kind === "error" ? L.retry : L.idle}</button>;
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const panel = <div aria-live="polite">
-    {st.kind === "busy" && <p className="ai-status">A IA está lendo o relatório. Costuma levar de 5 a 15 segundos.</p>}
+    {st.kind === "busy" && <p className="ai-status">{L.wait}</p>}
     {st.kind === "error" && <p className="ai-status ai-warn">{st.message}</p>}
-    {st.kind === "done" && <section className="ai-box" aria-label="Explicação feita por IA">
-      <div className="ai-box-head"><span className="ws-block-label">Explicação · IA</span>
-        <button type="button" className={`btn-copy-report${copied ? " copied" : ""}`} onClick={() => copy(st)}>{copied ? "copiado" : "copiar"}</button></div>
-      <div className="ai-text">{st.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p.trim()}</p>)}</div>
+    {st.kind === "done" && <section className="ai-box" aria-label={L.title}>
+      <div className="ai-box-head"><span className="ws-block-label">{L.title}</span>
+        {kind === "explain" && <button type="button" className={`btn-copy-report${copied ? " copied" : ""}`}
+          onClick={() => copy([st.text, st.warning && `⚠ ${st.warning}`, DISCLAIMER].filter(Boolean).join("\n\n"))}>{copied ? "copiado" : "copiar"}</button>}
+      </div>
+      {kind === "explain"
+        ? <div className="ai-text">{st.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p.trim()}</p>)}</div>
+        : <>
+          <textarea className="ai-draft" value={draft} rows={Math.min(16, Math.max(5, Math.ceil(draft.length / 34) + draft.split("\n").length))} aria-label="Texto para o cliente (pode editar)" onChange={(e) => { setDraft(e.target.value); setCopied(false); }} />
+          <div className="ai-send">
+            <button type="button" className={`btn-copy-report${copied ? " copied" : ""}`} onClick={() => copy(draft)}>{copied ? "copiado" : "copiar"}</button>
+            <a className="btn-copy-report btn-wa" href={`https://wa.me/?text=${encodeURIComponent(draft)}`} target="_blank" rel="noopener noreferrer">enviar pelo WhatsApp</a>
+            {canShare && <button type="button" className="btn-copy-report" onClick={() => navigator.share({ text: draft }).catch(() => {})}>compartilhar</button>}
+          </div>
+        </>}
       {st.warning && <p className="ai-warn">⚠ {st.warning}</p>}
-      <p className="ai-note">{DISCLAIMER}</p>
+      <p className="ai-note">{kind === "client" ? CLIENT_NOTE : DISCLAIMER}</p>
     </section>}
   </div>;
   return { button, panel };
@@ -113,7 +138,7 @@ export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: strin
       </div>
     </form>
     <div aria-live="polite">
-      {st.kind === "busy" && <p className="ai-note">Costuma levar de 5 a 15 segundos.</p>}
+      {st.kind === "busy" && <p className="ai-note">Costuma levar de 5 a 20 segundos.</p>}
       {st.kind === "error" && <p className="ai-warn">{st.message} Você ainda pode usar a busca acima.</p>}
       {st.kind === "done" && !st.list.length && <p className="ai-note">Não achei um cálculo para isso. Tente dizer o que você quer descobrir, ou use a busca acima.</p>}
       {st.kind === "done" && st.list.length > 0 && <>

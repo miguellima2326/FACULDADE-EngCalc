@@ -161,7 +161,7 @@ Local: `.env.local` na raiz (já no `.gitignore`). Produção: **Vercel → Sett
 | `ADMIN_EMAILS` | E-mails (vírgula) promovidos a admin pelo `db:seed-admin` | Vercel e local |
 | `AI_ENABLED` | `true` liga a IA (spec 014); qualquer outro valor desliga | Vercel e local |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Endereço `/v1`, chave e modelo do OmniRoute (recomendado: `mmcode/MiniMax-M3`) | Vercel e local |
-| `AI_USER_MINUTE`, `AI_USER_DAILY`, `AI_GLOBAL_DAILY` | Limites de uso da IA (padrão 3, 20 e 300) | opcional |
+| `AI_USER_MINUTE`, `AI_USER_DAILY`, `AI_GLOBAL_DAILY`, `AI_USER_MEMORIAL_DAILY` | Limites de uso da IA (padrão 3, 20, 300 e 5 memoriais) | opcional |
 | `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX` | Gerados pelo `neon env pull`; usados só pela CLI do Neon | apenas local |
 
 > ⚠️ `neon env pull` / `neon deploy` **sobrescrevem** `DATABASE_URL` com o papel dono. Depois de rodá-los, restaure a URL do papel restrito do app (`neon connection-string --role-name <papel-do-app> --pooled`).

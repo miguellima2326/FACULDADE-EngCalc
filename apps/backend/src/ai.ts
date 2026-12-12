@@ -6,7 +6,7 @@
  */
 
 export type Message = { role: "system" | "user"; content: string };
-export type AiKind = "explain" | "suggest";
+export type AiKind = "explain" | "suggest" | "client" | "memorial";
 type Env = Record<string, string | undefined>;
 /** O pedaço do pg.Pool usado aqui — permite testar com um Postgres em memória. */
 export type Db = { query: (sql: string, params?: any[]) => Promise<{ rows: any[] }> };
@@ -37,6 +37,8 @@ export function aiConfig(env: Env = process.env) {
     userMinute: limit(env.AI_USER_MINUTE, 3),
     userDaily: limit(env.AI_USER_DAILY, 20),
     globalDaily: limit(env.AI_GLOBAL_DAILY, 300),
+    /** o memorial é o pedido mais pesado: tem limite próprio, além do diário geral (spec 015, M8) */
+    memorialDaily: limit(env.AI_USER_MEMORIAL_DAILY, 5),
   };
 }
 type Config = ReturnType<typeof aiConfig>;
@@ -49,6 +51,8 @@ export async function aiSummary(db: Db, env: Env = process.env) {
             count(*) filter (where "status" <> 'quota')::int as "d30",
             count(*) filter (where "kind" = 'explain' and "status" <> 'quota')::int as "explain30",
             count(*) filter (where "kind" = 'suggest' and "status" <> 'quota')::int as "suggest30",
+            count(*) filter (where "kind" = 'client' and "status" <> 'quota')::int as "client30",
+            count(*) filter (where "kind" = 'memorial' and "status" <> 'quota')::int as "memorial30",
             -- 'pending' antigo = a função foi interrompida antes de registrar o fim
             count(*) filter (where "status" = 'error' or ("status" = 'pending' and "createdAt" < now() - interval '2 minutes'))::int as "errors30",
             count(*) filter (where "status" = 'quota')::int as "quota30",
@@ -59,9 +63,13 @@ export async function aiSummary(db: Db, env: Env = process.env) {
 }
 
 /* ── Cliente do OmniRoute (API compatível com a da OpenAI) ── */
-const TIMEOUT_MS = 25_000;
-/** Só tenta de novo se sobrar ao menos esta parte do tempo total. */
-const RETRY_SHARE = 0.3;
+/** Cabe na função da Vercel (maxDuration 60 s) com folga para o banco e a resposta. */
+const TIMEOUT_MS = 50_000;
+/**
+ * Às vezes o modelo "pensa" sem parar e estoura o limite de tokens (~20 s); o mesmo pedido, repetido,
+ * costuma sair em 5–15 s. Só tenta de novo se ainda sobrar tempo para uma tentativa inteira.
+ */
+const RETRY_MIN_MS = 22_000;
 /** Folgado: parte dos modelos gasta tokens "pensando" e devolve texto vazio se o limite for baixo. */
 const MAX_TOKENS = 3000;
 
@@ -86,7 +94,7 @@ async function callModel(cfg: Config, messages: Message[], doFetch: typeof fetch
     throw new ProviderError(name === "TimeoutError" || name === "AbortError" ? "timeout" : name === "SyntaxError" ? "resposta não é JSON" : "falha de rede");
   }
   const choice = data?.choices?.[0];
-  if (choice?.finish_reason === "length") throw new ProviderError("resposta cortada");
+  if (choice?.finish_reason === "length") throw new BadAnswer("resposta cortada");
   const raw = choice?.message?.content;
   const text = typeof raw === "string" ? raw.replace(/<think>[\s\S]*?<\/think>/g, "").trim() : "";
   if (!text) throw new ProviderError("resposta vazia");
@@ -109,15 +117,17 @@ async function reserve(db: Db, cfg: Config, userId: string, kind: AiKind): Promi
   const left = (seconds: number, where: string) =>
     `ceil(extract(epoch from min("createdAt") filter (where ${where}) + interval '${seconds} seconds' - now()))::int`;
   const minute = `"userId" = $1 and "createdAt" > now() - interval '1 minute'`;
-  const mine = `"userId" = $1 and "status" <> 'error'`, all = `"status" <> 'error'`;
+  const mine = `"userId" = $1 and "status" <> 'error'`, all = `"status" <> 'error'`, memorial = `${mine} and "kind" = 'memorial'`;
   const { rows: [c] } = await db.query(
     `select count(*) filter (where ${minute})::int as "minute", ${left(MINUTE, minute)} as "minuteLeft",
             count(*) filter (where ${mine})::int as "daily", ${left(DAY, mine)} as "dailyLeft",
-            count(*) filter (where ${all})::int as "global", ${left(DAY, all)} as "globalLeft"
+            count(*) filter (where ${all})::int as "global", ${left(DAY, all)} as "globalLeft",
+            count(*) filter (where ${memorial})::int as "memorial", ${left(DAY, memorial)} as "memorialLeft"
        from "ai_usage" where "createdAt" > now() - interval '1 day' and "status" <> 'quota' and "id" < $2`, [userId, id]);
 
   const over = c.global >= cfg.globalDaily ? { wait: c.globalLeft, why: "O limite diário de uso da IA no site foi atingido." }
     : c.daily >= cfg.userDaily ? { wait: c.dailyLeft, why: `Você já usou a IA ${cfg.userDaily} vezes nas últimas 24 horas.` }
+    : kind === "memorial" && c.memorial >= cfg.memorialDaily ? { wait: c.memorialLeft, why: `Você já gerou ${cfg.memorialDaily} memoriais nas últimas 24 horas.` }
     : c.minute >= cfg.userMinute ? { wait: c.minuteLeft, why: "Muitos pedidos seguidos para a IA." }
     : null;
   if (over) {
@@ -159,7 +169,7 @@ export async function askAI(userId: string, kind: AiKind, messages: Message[], d
   };
   try {
     const { value, tokens } = await attempt().catch((error) => {
-      if (error instanceof BadAnswer && left() > total * RETRY_SHARE) return attempt();
+      if (error instanceof BadAnswer && left() > Math.min(RETRY_MIN_MS, total * 0.45)) return attempt();
       throw error;
     });
     await finish(deps.db, id, "ok", Date.now() - start, tokens);

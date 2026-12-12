@@ -3,15 +3,16 @@
 Legenda: 👤 = precisa do usuário.
 
 ## Fase 1 — Base
-- [ ] T1.1 Migração `008_ai_kinds.sql` (kind aceita `client` e `memorial`)
-- [ ] T1.2 `ai.ts`: `AiKind` com os novos tipos; cota diária do memorial (`AI_USER_MEMORIAL_DAILY`, padrão 5); testes de cota
-- [ ] T1.3 Resumo do admin conta texto para o cliente e memorial; linha em `admin.tsx`
+- [x] T1.1 Migração `008_ai_kinds.sql` (kind aceita `client` e `memorial`)
+- [x] T1.2 `ai.ts`: `AiKind` com os novos tipos; cota diária do memorial (`AI_USER_MEMORIAL_DAILY`, padrão 5); testes de cota
+- [x] T1.3 Resumo do admin conta texto para o cliente e memorial; linha em `admin.tsx`
 
 ## Fase 2 — F5: texto para o cliente
-- [ ] T2.1 Extrair `recompute()` de `explainResult` sem mudar o comportamento da F1
-- [ ] T2.2 Prompt `CLIENT` (W2, W3) e `POST /api/ai/client-text`
-- [ ] T2.3 Front: `useAiText("client")`, botão "texto para o cliente", painel com `textarea`, copiar, enviar pelo WhatsApp, compartilhar e aviso
-- [ ] T2.4 Testes: 401/403, prompt sem dados pessoais, ✗ no prompt, verificação de números
+- [x] T2.1 Extrair `recompute()` de `explainResult` sem mudar o comportamento da F1
+- [x] T2.2 Prompt `CLIENT` (W2, W3) e `POST /api/ai/client-text`
+- [x] T2.3 Front: `useAiText("client")`, botão "texto para o cliente", painel com `textarea`, copiar, enviar pelo WhatsApp, compartilhar e aviso
+- [x] T2.4 Testes: 401/403, prompt sem dados pessoais, ✗ no prompt, verificação de números
+- [x] T2.5 Resposta cortada (modelo "pensa" sem parar, ~1 em 5) ganha nova tentativa; função da Vercel com 60 s e IA com 50 s; texto do cliente sem passo a passo
 
 ## Fase 3 — F6: memorial (servidor)
 - [ ] T3.1 `memorial.ts`: prompt JSON, relatórios sem passo a passo, numeração 1..n
@@ -27,6 +28,6 @@ Legenda: 👤 = precisa do usuário.
 
 ## Fase 5 — Fechamento
 - [ ] T5.1 Teste com a IA real: F5 em 3 cálculos (um com ✗) e F6 num projeto de 3 cálculos; medir tempo
-- [ ] T5.2 👤 Autorizar a migração 008 no Neon (produção)
+- [x] T5.2 Migração 008 aplicada no Neon (produção) em 2026-12-12, autorizada pelo usuário; dados iguais antes e depois
 - [ ] T5.3 👤 Aceitação local (checklist da spec)
 - [ ] T5.4 `npm test`, build, `grep` de segredos no `dist`; atualizar `specs/README.md`

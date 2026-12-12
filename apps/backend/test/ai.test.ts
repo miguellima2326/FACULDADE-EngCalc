@@ -77,7 +77,7 @@ test("IA: desligada ou sem configuração → indisponível, sem chamada externa
 test("IA: falhas do provedor viram 'indisponível' sem vazar nada", async () => {
   const ruins = [
     send(401, { error: `segredo: ${KEY} inválida` }), send(500, "segredo"), send(200, "<html>segredo"), send(200, {}),
-    answer(""), answer(null), answer("<think>só pensou</think>"), answer("pela meta", "length"),
+    answer(""), answer(null), answer("<think>só pensou</think>"),
     (_: IncomingMessage, res: ServerResponse) => { res.writeHead(302, { location: `${baseUrl}/outro` }); res.end(); },
     (req: IncomingMessage) => { req.socket.destroy(); },
   ];
@@ -86,7 +86,7 @@ test("IA: falhas do provedor viram 'indisponível' sem vazar nada", async () => 
   assert.ok((await usage()).every((u) => u.status === "error"));
 });
 
-test("IA: resposta em outro alfabeto ou fora do formato ganha uma segunda chance, numa cota só", async () => {
+test("IA: resposta cortada, em outro alfabeto ou fora do formato ganha uma segunda chance, numa cota só", async () => {
   const bad = answer("resiste ao 反复支持 do eixo"), good = answer("Texto bom.");
   reply = (q, r) => (calls.length === 1 ? bad : good)(q, r);
   assert.equal(await ask(), "Texto bom.");
@@ -96,7 +96,17 @@ test("IA: resposta em outro alfabeto ou fora do formato ganha uma segunda chance
   reply = answer("não é json"); calls = [];
   await rejects(askAI("u1", "suggest", MSG, { db, env }, JSON.parse), 503, "AI_UNAVAILABLE");
   assert.equal(calls.length, 2);
-  assert.deepEqual((await usage()).map((u) => u.status), ["ok", "error", "error"]);
+  const cut = answer("pela meta", "length");
+  reply = (q, r) => (calls.length === 1 ? cut : good)(q, r); calls = [];
+  assert.equal(await ask("u2"), "Texto bom.");
+  assert.equal(calls.length, 2);
+  assert.deepEqual((await usage()).map((u) => u.status), ["ok", "error", "error", "ok"]);
+});
+
+test("IA: sem tempo para outra tentativa inteira, não repete", async () => {
+  reply = (q, r) => setTimeout(() => answer("pela meta", "length")(q, r), 300);
+  await rejects(ask("u1", {}, { timeoutMs: 500 }), 503, "AI_UNAVAILABLE");
+  assert.equal(calls.length, 1);
 });
 
 test("IA: demora além do limite → indisponível", async () => {
@@ -149,8 +159,18 @@ test("cota: registros com mais de 90 dias são apagados", async () => {
   assert.equal((await usage()).length, 1);
 });
 
+test("cota: no máximo 5 memoriais por dia; os outros usos seguem livres", async () => {
+  await db.query(`insert into "ai_usage"("userId", "kind", "status", "createdAt") select 'u1', 'memorial', 'ok', now() - interval '3 hours' from generate_series(1, 5)`);
+  const e = await rejects(askAI("u1", "memorial", MSG, { db, env }), 429, "AI_QUOTA");
+  assert.match(e.message, /5 memoriais/);
+  assert.ok(Math.abs(e.retryAfter! - 21 * 3600) < 60, `retryAfter=${e.retryAfter}`);
+  assert.equal(await askAI("u1", "client", MSG, { db, env }), "Explicação.");
+  assert.equal(await askAI("u1", "memorial", MSG, { db, env: { ...env, AI_USER_MEMORIAL_DAILY: "6" } }), "Explicação.");
+  assert.deepEqual((await usage()).slice(-3).map((u) => `${u.kind}:${u.status}`), ["memorial:quota", "client:ok", "memorial:ok"]);
+});
+
 test("configuração: limites inválidos caem no padrão", () => {
   const c = aiConfig({ AI_USER_DAILY: "abc", AI_USER_MINUTE: "-1", AI_GLOBAL_DAILY: " " });
-  assert.deepEqual([c.userDaily, c.userMinute, c.globalDaily, c.model, c.enabled], [20, 3, 300, "auto", false]);
+  assert.deepEqual([c.userDaily, c.userMinute, c.globalDaily, c.memorialDaily, c.model, c.enabled], [20, 3, 300, 5, "auto", false]);
   assert.equal(aiConfig({ AI_USER_DAILY: "0" }).userDaily, 0);
 });

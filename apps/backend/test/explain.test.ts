@@ -76,6 +76,26 @@ test("prompt: corta em 12 mil caracteres e informa só as marcas que existem", (
   assert.match(user!.content, /Marcas que aparecem no relatório: ✓$/);
 });
 
+test("F5: texto para o cliente usa o prompt de leigo, o relatório do servidor e avisa do ✗", async () => {
+  const { sent, deps } = fake("Seu circuito precisa de cabos mais grossos antes da obra.");
+  const cabo = { areaKey: "eletrica", calcId: "cabo_bt", values: { ...example("eletrica", "cabo_bt"), Iz: 300 } };
+  const out = await explainResult("cliente-9", { ...cabo, email: "z@z.z", name: "Dona Maria" }, deps, "client");
+  assert.deepEqual(out, { text: "Seu circuito precisa de cabos mais grossos antes da obra." });
+  const [system, user] = JSON.parse(sent[0]!).messages;
+  assert.match(system.content, /WhatsApp/);
+  assert.match(system.content, /Nunca diga que está tudo certo/);
+  assert.match(system.content, /Proibido: preço/);
+  assert.match(user.content, /Marcas que aparecem no relatório: .*✗/);
+  for (const leak of ["cliente-9", "z@z.z", "Dona Maria"]) assert.ok(!sent[0]!.includes(leak), `vazou ${leak}`);
+  // o texto também passa pela verificação de números
+  const { deps: d2 } = fake("Use cabo de 999 mm².");
+  assert.match((await explainResult("u", cabo, d2, "client")).warning ?? "", /999/);
+  // e a explicação técnica continua com o prompt dela
+  const { sent: s3, deps: d3 } = fake();
+  await explainResult("u", cabo, d3);
+  assert.doesNotMatch(JSON.parse(s3[0]!).messages[0].content, /WhatsApp/);
+});
+
 /* ── Rota real (handle + Better Auth) sobre Postgres em memória ── */
 const SECRET = "t".repeat(40);
 const mem = new PGlite();
@@ -154,7 +174,19 @@ test("admin: resumo da IA conta pedidos, falhas e limites; só admin vê e nenhu
   const get = (who: string) => fetch(`${url}/api/admin/stats`, { headers: { cookie: cookie(who) } });
   assert.equal((await get("ativo")).status, 403);
   const { ai: resumo } = await (await get("chefe")).json();
-  assert.deepEqual(resumo, { d1: 2, d7: 4, d30: 5, explain30: 3, suggest30: 2, errors30: 2, quota30: 1, avgMs: 5000, enabled: false, globalDaily: 300 });
+  assert.deepEqual(resumo, { d1: 2, d7: 4, d30: 5, explain30: 3, suggest30: 2, client30: 0, memorial30: 0, errors30: 2, quota30: 1, avgMs: 5000, enabled: false, globalDaily: 300 });
   await mem.exec(`delete from "ai_usage"`);
   assert.equal((await (await get("chefe")).json()).ai.avgMs, null);
+});
+
+test("rota F5: texto para o cliente exige login e origem do site, e registra o uso como 'client'", async () => {
+  process.env.AI_ENABLED = "true";
+  const body = JSON.stringify(viga());
+  const send = (headers: Record<string, string>) => fetch(`${url}/api/ai/client-text`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
+  assert.equal((await send({ origin: url })).status, 401);
+  assert.equal((await send({ origin: "https://evil.example", cookie: cookie("chefe") })).status, 403);
+  const ok = await send({ origin: url, cookie: cookie("chefe") });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { text: "Explicação." });
+  assert.deepEqual((await mem.query<any>(`select "kind", "status" from "ai_usage"`)).rows, [{ kind: "client", status: "ok" }]);
 });
