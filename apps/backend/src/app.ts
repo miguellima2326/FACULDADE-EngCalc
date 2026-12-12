@@ -4,6 +4,10 @@ import { calculate, DATA, CABLE_CATALOG } from "@engcalc/core";
 import { getPool } from "./db.js";
 import { getAuth, ACCESS_TTL_MS, RESTORE_WINDOW_MS, masterEmails } from "./auth.js";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
+import { aiConfig, AiError, aiSummary } from "./ai.js";
+import { BadRequest, explainResult } from "./explain.js";
+import { suggestCalcs } from "./suggest.js";
+import { MAX_ITEMS, writeMemorial } from "./memorial.js";
 
 /**
  * Roteador único da API — usado tanto pelo servidor local (server.ts)
@@ -196,7 +200,7 @@ route("GET", /^\/api\/admin\/masters$/, async (ctx) => {
 route("GET", /^\/api\/admin\/stats$/, async (ctx) => {
   const s = await requireUser(ctx, "admin"); if (!s) return;
   const pool = getPool();
-  const [tot, perUser, top, perDay] = await Promise.all([
+  const [tot, perUser, top, perDay, ai] = await Promise.all([
     pool.query(`select count(*) filter (where "createdAt" > now() - interval '7 days')::int as d7,
                        count(*) filter (where "createdAt" > now() - interval '30 days')::int as d30,
                        count(*)::int as total,
@@ -213,8 +217,9 @@ route("GET", /^\/api\/admin\/stats$/, async (ctx) => {
                   left join (select date("createdAt") as dia, count(*) as n from "calc_history"
                               where "createdAt" > current_date - 14 group by 1) c on c.dia = d::date
                  order by d`),
+    aiSummary(pool),
   ]);
-  json(ctx.response, 200, { totals: tot.rows[0], perUser: perUser.rows, top: top.rows, perDay: perDay.rows });
+  json(ctx.response, 200, { totals: tot.rows[0], perUser: perUser.rows, top: top.rows, perDay: perDay.rows, ai });
 });
 
 route("GET", /^\/api\/admin\/audit$/, async (ctx) => {
@@ -331,6 +336,15 @@ route("DELETE", /^\/api\/projects\/(\d+)\/share$/, async (ctx) => {
   json(ctx.response, 204, {});
 });
 
+/* ── Spec 015 — memorial descritivo (rascunho): só o dono; nome, cliente e descrição não vão para a IA ── */
+route("POST", /^\/api\/ai\/memorial\/(\d+)$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  if (!(await ownProject(ctx, s, ctx.params[0]!))) return;
+  const { rows } = await getPool().query(
+    `select "calcName", "inputs", "report" from "project_item" where "projectId" = $1 order by "createdAt" limit ${MAX_ITEMS + 1}`, [ctx.params[0]]);
+  json(ctx.response, 200, await writeMemorial(s.user.id, rows, { db: getPool() }));
+});
+
 route("GET", /^\/api\/shared\/([A-Za-z0-9_-]{16,64})$/, async (ctx) => {
   const s = await requireUser(ctx); if (!s) return; // J5: só usuários logados
   const p = await projectWithItems(`p."shareToken" = $1`, ctx.params[0]!);
@@ -374,6 +388,27 @@ route("POST", /^\/api\/calculations\/([^/]+)\/([^/]+)$/, async (ctx) => {
   }
 });
 
+/* ── Spec 014 — IA: explica o resultado, nunca calcula ── */
+route("GET", /^\/api\/ai\/status$/, async (ctx) => {
+  if (!(await requireUser(ctx))) return;
+  json(ctx.response, 200, { enabled: aiConfig().enabled });
+});
+
+route("POST", /^\/api\/ai\/explain$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  json(ctx.response, 200, await explainResult(s.user.id, await ctx.body(), { db: getPool() }));
+});
+
+route("POST", /^\/api\/ai\/client-text$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  json(ctx.response, 200, await explainResult(s.user.id, await ctx.body(), { db: getPool() }, "client"));
+});
+
+route("POST", /^\/api\/ai\/suggest$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  json(ctx.response, 200, await suggestCalcs(s.user.id, await ctx.body(), { db: getPool() }));
+});
+
 export const handle: Handler = async (request, response) => {
   const url = resolveUrl(request);
   if (request.method === "OPTIONS") return json(response, 204, {});
@@ -397,7 +432,11 @@ export const handle: Handler = async (request, response) => {
     try {
       await r.run({ request, response, url, params: m.slice(1), body: () => readJson(request) });
     } catch (error) {
-      if (error instanceof HttpError) { if (!response.headersSent) json(response, error.status, { error: error.message }); return; }
+      if (error instanceof AiError) {
+        const retry: Record<string, string> = error.retryAfter ? { "retry-after": String(error.retryAfter) } : {};
+        return json(response, error.status, { error: error.message, code: error.code, retryAfter: error.retryAfter }, retry);
+      }
+      if (error instanceof HttpError || error instanceof BadRequest) { if (!response.headersSent) json(response, error.status, { error: error.message }); return; }
       console.error(error);
       if (!response.headersSent) json(response, 500, { error: "Erro interno" });
     }

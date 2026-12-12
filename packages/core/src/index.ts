@@ -28,7 +28,7 @@ export type RawValues = Record<string, number | string | null | undefined>;
 const isEmpty = (value: unknown) => value === null || value === undefined || value === "" || (typeof value === "number" && Number.isNaN(value));
 
 /** Campo visível? (campos com dependsOn só existem quando o select de controle tem um dos valores) */
-function isVisible(field: any, fields: any[], values: RawValues) {
+export function isVisible(field: any, fields: any[], values: RawValues) {
   if (!field.dependsOn) return true;
   const ctrl = fields.find((f: any) => f.id === field.dependsOn.id);
   const current = isEmpty(values[field.dependsOn.id]) ? ctrl?.options?.[0]?.value : values[field.dependsOn.id];

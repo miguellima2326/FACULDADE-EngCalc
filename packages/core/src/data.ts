@@ -8,6 +8,7 @@
 import { CIVIL } from "./civil.js";
 import { ELETRICA } from "./eletrica.js";
 import { MECANICA } from "./mecanica.js";
+import { AJUDA } from "./ajuda.js";
 
 /* ═══════════════════════════════════════════════════
    ÍCONES SVG
@@ -132,6 +133,10 @@ export const DATA = {
 (function augment() {
   const find = (area, id) => (DATA[area] && DATA[area].calcs.find(c => c.id === id)) || null;
   const set = (area, id, props) => { const c = find(area, id); if (c) Object.assign(c, props); };
+
+  /* — Ajuda dos campos (spec 014, F4). Copia o campo: alguns são compartilhados entre cálculos. — */
+  for (const area of Object.values(DATA)) for (const c of area.calcs)
+    c.fields = c.fields.map((f) => ({ ...f, help: AJUDA[c.id]?.[f.id] }));
 
   /* — Selos de norma (onde há norma real aplicável) — */
 
