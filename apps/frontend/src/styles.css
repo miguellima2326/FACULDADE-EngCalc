@@ -748,6 +748,13 @@ body.sidebar-locked { overflow: hidden; }
   font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-2);
   background: var(--accent-soft); border-bottom: 1px solid var(--rule-2); padding: 8px 16px;
 }
+.ws-missing { margin: 0; padding: 10px 16px 12px; border-bottom: 1px solid var(--rule-2); background: var(--readout-bg); }
+.ws-missing-head { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--readout); margin-bottom: 6px; }
+.ws-missing ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 4px 12px; }
+.ws-missing button { display: grid; gap: 2px; width: 100%; text-align: left; padding: 6px 8px; background: transparent; border: 1px solid transparent; color: var(--ink); font-family: var(--font-ui); font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.ws-missing button:hover, .ws-missing button:focus-visible { border-color: var(--readout); background: var(--sheet); outline: none; }
+.ws-missing button > span { color: var(--ink-2); }
+.ws-missing-ai { color: var(--accent); font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
 .field-opt { color: var(--ink-3); font-weight: 400; }
 /* "?" dos campos (spec 014, F4) */
 .field-label-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }

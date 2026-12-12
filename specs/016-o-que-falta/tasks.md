@@ -3,9 +3,9 @@
 Legenda: 👤 = precisa do usuário.
 
 ## Fase 1 — O1: quadro "Faltam N dados" (sem IA)
-- [ ] T1.1 `missingFields(calc, values)` (função pura): campos visíveis, não opcionais, não `select`, vazios; testes com `dependsOn` e `optional`
-- [ ] T1.2 `MissingBox` na folha: lista com texto de ajuda, clique foca o campo, some quando completo; só com origem "achar o cálculo"
-- [ ] T1.3 Estilos (claro/escuro, celular)
+- [x] T1.1 `missingFields(calc, values)` no `@engcalc/core` (função pura): campos visíveis, não opcionais, não `select`, vazios; testes com `dependsOn` e `optional`
+- [x] T1.2 `MissingBox` na folha: lista com texto de ajuda, clique foca o campo, some quando completo; só com origem "achar o cálculo"
+- [x] T1.3 Estilos (claro/escuro, celular)
 
 ## Fase 2 — Servidor
 - [ ] T2.1 Prompt: profissionais (O5), `missing` e `alert` na 1ª sugestão, `noMatch` (O4)

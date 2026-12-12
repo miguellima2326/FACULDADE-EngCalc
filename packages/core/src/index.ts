@@ -36,6 +36,15 @@ export function isVisible(field: any, fields: any[], values: RawValues) {
 }
 
 /**
+ * Spec 016 (O1): campos que ainda faltam para calcular — visíveis, obrigatórios, numéricos e vazios.
+ * Select fica de fora: sempre tem um valor padrão (quem avisa dele é o "ficaram no padrão").
+ */
+export function missingFields(calculation: any, values: RawValues): any[] {
+  const blank = (v: unknown) => isEmpty(v) || (typeof v === "string" && !v.trim());
+  return calculation.fields.filter((f: any) => f.type !== "select" && !f.optional && blank(values[f.id]) && isVisible(f, calculation.fields, values));
+}
+
+/**
  * Valida e normaliza as entradas (constituição §4):
  * - campo obrigatório vazio → erro (nunca vira 0);
  * - campo opcional vazio → undefined;

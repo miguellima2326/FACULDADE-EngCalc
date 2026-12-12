@@ -1,6 +1,6 @@
 import React from "react";
 import { notifyIfExpired } from "./account.js";
-import { stepsText, type CalcReference } from "@engcalc/core";
+import { stepsText, missingFields, type CalcReference } from "@engcalc/core";
 import { StepsBlock, ReferenceBar, CompareBlock, CostTable, type Snapshot } from "./steps.js";
 import { useAiText, shortLabel } from "./ai.js";
 
@@ -9,7 +9,8 @@ import { useAiText, shortLabel } from "./ai.js";
    ═══════════════════════════════════════════════════════════════ */
 
 export type CalcLink = { label: string; area: string; calcId: string; values: Record<string, number | string> };
-export type Preset = { values: Record<string, string>; origin?: string; units?: Record<string, number>; /** lista as opções que ficaram no padrão (valores vindos de texto livre) */ checkOptions?: boolean };
+export type Preset = { values: Record<string, string>; origin?: string; units?: Record<string, number>; /** lista as opções que ficaram no padrão (valores vindos de texto livre) */ checkOptions?: boolean;
+  /** spec 016: mostra o quadro "Faltam N dados"; `tips` = dica da IA por campo, no lugar da ajuda genérica */ guide?: { tips?: Record<string, string> } };
 export type SavedRun = {
   areaKey: string; calcId: string; calcName: string; inputSummary: string; resultStr: string;
   vals: Record<string, string>; report: string; inputs: Array<{ label: string; value: string; unit: string }>;
@@ -45,6 +46,20 @@ function FieldLabel({ field }: { field: any }) {
     </div>
     <p className="field-help" id={id} hidden={!open}>{field.help}</p>
   </>;
+}
+
+/** Spec 016 (O1/O2): o que falta para calcular e onde conseguir cada dado. Some quando tudo foi preenchido. */
+function MissingBox({ fields, tips }: { fields: any[]; tips?: Record<string, string> }) {
+  if (!fields.length) return null;
+  const go = (id: string) => { const el = document.getElementById(`in-${id}`); el?.scrollIntoView({ block: "center", behavior: "smooth" }); el?.focus({ preventScroll: true }); };
+  return <section className="ws-missing" aria-label="Dados que faltam">
+    <div className="ws-missing-head">Faltam {fields.length} {fields.length > 1 ? "dados" : "dado"} para calcular</div>
+    <ul>{fields.map((f) => { const tip = tips?.[f.id];
+      return <li key={f.id}><button type="button" onClick={() => go(f.id)}>
+        <b>{shortLabel(f.label)}{f.hint && f.hint !== "—" ? ` (${f.hint})` : ""}</b>
+        <span>{tip ? <><span className="ws-missing-ai">✦ IA</span> {tip}</> : f.help}</span>
+      </button></li>; })}</ul>
+  </section>;
 }
 
 export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenLink, onSaveToProject }: {
@@ -148,6 +163,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
       {untouched.length > 0 && <div className="ws-origin-warn">⚠ Você não disse estas opções, então ficaram no padrão. Troque se não for o seu caso:
         <span className="ws-origin-list">{untouched.map((f: any) => <span className="ai-chip" key={f.id}>{shortLabel(f.label)}: <b>{shortLabel(f.options[0].label)}</b></span>)}</span></div>}
     </div>}
+    {preset?.guide && <MissingBox fields={missingFields(calc, values)} tips={preset.guide.tips} />}
     {calc.context && <Block label="Nota técnica"><p className="ws-note">{calc.context}</p></Block>}
     {calc.diagram && <Block label="Esquema"><div className="ws-diagram" dangerouslySetInnerHTML={{ __html: calc.diagram }} /></Block>}
     <Block label="Dados de entrada" extra={<span className="ws-tools">
