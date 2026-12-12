@@ -3,6 +3,7 @@ import { notifyIfExpired } from "./account.js";
 import { PrintCover, PrintSection, PrintDisclaimer, type SavedRun, type PrintItem } from "./worksheet.js";
 import { parseMaterials } from "@engcalc/core";
 import { CostTable, PrintCost, sumMaterials } from "./steps.js";
+import { useMemorial } from "./memorial.js";
 
 /* ═══════════ Spec 007 — Projetos (obras) ═══════════ */
 
@@ -73,6 +74,7 @@ export function ProjectDetail({ view, responsible, onBack, onOpenItem }: {
   const [edit, setEdit] = React.useState(false);
   const [form, setForm] = React.useState({ name: "", client: "", description: "" });
   const [copied, setCopied] = React.useState(false);
+  const memo = useMemorial(p);
   const load = React.useCallback(() => {
     (view.kind === "detail" ? projectsApi.get(view.id) : projectsApi.shared(view.token))
       .then((d) => { setP(d); setForm({ name: d.name, client: d.client, description: d.description }); })
@@ -94,10 +96,12 @@ export function ProjectDetail({ view, responsible, onBack, onOpenItem }: {
     <div className="proj-bar">
       <button className="ws-tool" onClick={onBack}>← projetos</button>
       <span className="proj-bar-spacer" />
+      {memo.button}
       <button className="ws-tool" disabled={!p.items.length} onClick={() => window.print()}>gerar PDF do projeto</button>
       {!ro && <button className="ws-tool" onClick={() => setEdit((v) => !v)}>{edit ? "cancelar" : "editar dados"}</button>}
       {!ro && <button className="ws-tool danger" onClick={() => { if (confirm(`Excluir o projeto "${p.name}" e todos os itens?`)) guard(async () => { await projectsApi.remove(p.id); onBack(); }); }}>excluir</button>}
     </div>
+    {memo.panel}
     {edit && !ro
       ? <form className="admin-form" onSubmit={(e) => { e.preventDefault(); guard(async () => { await projectsApi.update(p.id, form); setEdit(false); }); }}>
           <div className="admin-form-grid proj-form-grid">

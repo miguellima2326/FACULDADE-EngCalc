@@ -2,13 +2,14 @@ import React from "react";
 import { notifyIfExpired } from "./account.js";
 import { stepsText, type CalcReference } from "@engcalc/core";
 import { StepsBlock, ReferenceBar, CompareBlock, CostTable, type Snapshot } from "./steps.js";
+import { useAiText, shortLabel } from "./ai.js";
 
 /* ═══════════════════════════════════════════════════════════════
    Folha de cálculo — specs 004 (PDF), 005 (UX da folha), 006 (links)
    ═══════════════════════════════════════════════════════════════ */
 
 export type CalcLink = { label: string; area: string; calcId: string; values: Record<string, number | string> };
-export type Preset = { values: Record<string, string>; origin?: string; units?: Record<string, number> };
+export type Preset = { values: Record<string, string>; origin?: string; units?: Record<string, number>; /** lista as opções que ficaram no padrão (valores vindos de texto livre) */ checkOptions?: boolean };
 export type SavedRun = {
   areaKey: string; calcId: string; calcName: string; inputSummary: string; resultStr: string;
   vals: Record<string, string>; report: string; inputs: Array<{ label: string; value: string; unit: string }>;
@@ -29,6 +30,22 @@ const withSteps = (report: string, steps?: any[]) => (steps?.length ? `${report}
 const snapshot = (r: any): Snapshot => ({ inputs: r.inputs ?? [], steps: r.steps ?? [], value: r.multi ? r.value : `${r.value} ${r.unit || ""}`, multi: !!r.multi });
 const formulas = (f: string) => String(f || "").split(" | ").map((s) => s.trim()).filter(Boolean);
 const AREA_LABEL: Record<string, string> = { mecanica: "Mecânica", civil: "Civil", eletrica: "Elétrica" };
+
+/** Rótulo do campo com o "?" (spec 014, F4). A explicação abre logo abaixo da linha; Esc fecha. */
+function FieldLabel({ field }: { field: any }) {
+  const [open, setOpen] = React.useState(false);
+  const id = `help-${field.id}`;
+  const text = <label className="field-label" htmlFor={`in-${field.id}`}>{field.label}{field.optional && !/opcional/i.test(field.label) && <span className="field-opt"> (opcional)</span>}</label>;
+  if (!field.help) return text;
+  return <>
+    <div className="field-label-wrap">
+      {text}
+      <button type="button" className="help-btn" aria-expanded={open} aria-controls={id} aria-label={`O que é ${field.label}?`} title="O que é isto?"
+        onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>?</button>
+    </div>
+    <p className="field-help" id={id} hidden={!open}>{field.help}</p>
+  </>;
+}
 
 export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenLink, onSaveToProject }: {
   calc: any; areaKey: string; preset?: Preset | null; responsible: string;
@@ -93,7 +110,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
       if (!response.ok) throw new Error(body.error || "Erro no cálculo");
       const conv = summary.length ? ["── CONVERSÃO DE UNIDADES ─────────────", ...summary].join("\n") + "\n" : "";
       const value = body.result.multi ? conv + body.result.value : body.result.value;
-      setResult({ ...body.result, value, conversions: summary, inputs: inputRows });
+      setResult({ ...body.result, value, conversions: summary, inputs: inputRows, payload: parsed });
       const firstLine = String(body.result.value).split("\n").find((l: string) => l.trim() && !l.startsWith("──"))?.trim() ?? "";
       const run: SavedRun = {
         areaKey, calcId: calc.id, calcName: calc.name,
@@ -116,13 +133,21 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
     return { label: f.label, value: v === undefined || v === "" ? "—" : String(v), unit: u };
   });
 
+  const shown = result && !result.error ? result.payload : undefined;
+  const ai = useAiText("explain", areaKey, calc.id, shown);
+  const client = useAiText("client", areaKey, calc.id, shown);
+  const untouched = preset?.checkOptions ? calc.fields.filter((f: any) => f.type === "select" && values[f.id] === undefined && visible(f)) : [];
+
   return <div className="sheet ws" ref={sheetRef}>
     <div className="ws-head">
       <span className="ws-code">{areaKey.slice(0, 3).toUpperCase()}·01</span>
       <span className="ws-title">{calc.name}</span>
       {calc.norma && <span className="norma-stamp">{calc.norma}</span>}
     </div>
-    {preset?.origin && <div className="ws-origin">↳ valores vindos de: <b>{preset.origin}</b> — confira antes de calcular</div>}
+    {preset?.origin && <div className="ws-origin">↳ valores vindos de: <b>{preset.origin}</b> — confira antes de calcular
+      {untouched.length > 0 && <div className="ws-origin-warn">⚠ Você não disse estas opções, então ficaram no padrão. Troque se não for o seu caso:
+        <span className="ws-origin-list">{untouched.map((f: any) => <span className="ai-chip" key={f.id}>{shortLabel(f.label)}: <b>{shortLabel(f.options[0].label)}</b></span>)}</span></div>}
+    </div>}
     {calc.context && <Block label="Nota técnica"><p className="ws-note">{calc.context}</p></Block>}
     {calc.diagram && <Block label="Esquema"><div className="ws-diagram" dangerouslySetInnerHTML={{ __html: calc.diagram }} /></Block>}
     <Block label="Dados de entrada" extra={<span className="ws-tools">
@@ -131,7 +156,7 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
     </span>}>
       {calc.references?.length > 0 && <ReferenceBar refs={calc.references} active={activeRef} onLoad={loadRef} />}
       <div>{calc.fields.map((field: any) => <div className={field.type === "select" ? "field-row has-select" : "field-row"} key={field.id} style={{ display: visible(field) ? "" : "none" }}>
-        <label className="field-label" htmlFor={`in-${field.id}`}>{field.label}{field.optional && <span className="field-opt"> (opcional)</span>}</label>
+        <FieldLabel field={field} />
         <div className="field-input-wrap">
           {field.type === "select"
             ? <select id={`in-${field.id}`} value={selected(field.id)} onChange={(e) => update(field.id, e.target.value)}>{field.options.map((o: any) => <option value={o.value} key={o.value}>{o.label}</option>)}</select>
@@ -153,7 +178,11 @@ export function Worksheet({ calc, areaKey, preset, responsible, onSaved, onOpenL
         <button className="btn-copy-report" onClick={() => window.print()}>gerar PDF</button>
         {onSaveToProject && lastRun && <button className="btn-copy-report" onClick={() => onSaveToProject(lastRun)}>salvar no projeto</button>}
         <button className="btn-copy-report" title="Guarda este resultado como A. Mude os dados e calcule de novo para comparar." onClick={() => setPinned(snapshot(result))}>{pinned ? "fixar este como A" : "comparar alternativa"}</button>
+        {ai.button}
+        {client.button}
       </div>}
+      {!result.error && ai.panel}
+      {!result.error && client.panel}
       {!result.error && result.links?.length > 0 && <div className="result-links">
         <div className="ws-block-label">Próximo passo</div>
         {result.links.map((l: CalcLink, i: number) => <button key={i} className="btn-link" onClick={() => onOpenLink(l, calc.name)}>→ {l.label}</button>)}

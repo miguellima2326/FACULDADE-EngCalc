@@ -44,6 +44,9 @@ Além de `id`, `name`, `desc`, `formula`, `context`, `norma`, `fields`, `calc`:
 - **`fields[].units`** (opcional) — unidades alternativas aceitas no campo:
   `[{ value: "kN", factor: 1 }, { value: "tf", factor: 9.80665 }]`. O **primeiro** item é a unidade-base
   (igual ao `hint`); o front converte `valor × factor` antes de enviar. O motor só recebe a unidade-base.
+- **`fields[].help`** — explicação do campo em português simples (1 a 3 frases, até 300 caracteres), com
+  **onde achar o dado** quando ele costuma ser desconhecido (§3). Os textos ficam em `packages/core/src/ajuda.ts`;
+  todo campo tem o seu, e um teste cobra isso (spec 014).
 - **`links`** (opcional, no retorno de `calc`) — encadeamento para outro cálculo com valores pré-preenchidos:
   `links: [{ label: "Dimensionar seção do apoio B", area: "civil", calcId: "concreto", values: { ... } }]`.
 - Fórmulas: o campo `formula` separa equações com ` | `; o front mostra uma por linha, na ordem.
