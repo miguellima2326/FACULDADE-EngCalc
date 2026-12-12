@@ -7,6 +7,7 @@ import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { aiConfig, AiError, aiSummary } from "./ai.js";
 import { BadRequest, explainResult } from "./explain.js";
 import { suggestCalcs } from "./suggest.js";
+import { MAX_ITEMS, writeMemorial } from "./memorial.js";
 
 /**
  * Roteador único da API — usado tanto pelo servidor local (server.ts)
@@ -333,6 +334,15 @@ route("DELETE", /^\/api\/projects\/(\d+)\/share$/, async (ctx) => {
   if (!(await ownProject(ctx, s, ctx.params[0]!))) return;
   await getPool().query(`update "project" set "shareToken" = null where "id" = $1`, [ctx.params[0]]);
   json(ctx.response, 204, {});
+});
+
+/* ── Spec 015 — memorial descritivo (rascunho): só o dono; nome, cliente e descrição não vão para a IA ── */
+route("POST", /^\/api\/ai\/memorial\/(\d+)$/, async (ctx) => {
+  const s = await requireUser(ctx); if (!s) return;
+  if (!(await ownProject(ctx, s, ctx.params[0]!))) return;
+  const { rows } = await getPool().query(
+    `select "calcName", "inputs", "report" from "project_item" where "projectId" = $1 order by "createdAt" limit ${MAX_ITEMS + 1}`, [ctx.params[0]]);
+  json(ctx.response, 200, await writeMemorial(s.user.id, rows, { db: getPool() }));
 });
 
 route("GET", /^\/api\/shared\/([A-Za-z0-9_-]{16,64})$/, async (ctx) => {

@@ -52,13 +52,13 @@ Aplicar em produção **só com autorização** (o banco do `.env.local` é o de
 ### F6 — `POST /api/ai/memorial/:id`
 1. Dono (`ownProject`), 1 a 20 cálculos (M1, M2).
 2. Cota: além das cotas gerais, no máximo `AI_USER_MEMORIAL_DAILY` (padrão 5) memoriais por dia (M8).
-3. Prompt pede **só JSON**:
-   `{"objeto":"…","criterios":"…","calculos":[{"n":1,"texto":"…"}],"consideracoes":"…"}`;
+3. Prompt pede **só JSON** com três trechos e sem números: `{"objeto":"…","criterios":"…","consideracoes":"…"}`;
    normas só se aparecem nos relatórios; sem afirmar aprovação se houver ✗.
-4. `parseMemorial`: extrai o objeto, aceita `n` só de 1..N, corta textos longos, troca trecho
-   faltante por "Ver resultados abaixo." (M5). Nenhum campo útil → nova tentativa (`askAI` com `parse`).
-5. Verificação de números sobre todos os trechos juntos (K3).
-6. Resposta `{ objeto, criterios, calculos: { [n]: texto }, consideracoes, warning? }`.
+4. `parseMemorial`: extrai o objeto, corta textos longos, troca trecho faltante por texto neutro (M5).
+   Nenhum campo útil → nova tentativa (`askAI` com `parse`).
+5. `askAI` com `parallel: 2` e `maxTokens: 4000`: duas chamadas iguais, vale a primeira boa, a outra é cancelada.
+6. Verificação de números sobre os três trechos (K3). Resposta `{ objeto, criterios, consideracoes, warning? }`.
+7. Resumo de cada cálculo montado no front a partir das linhas ✓ ✗ ⚠ do relatório salvo.
 
 ### F6 — tela
 - `MemorialPanel` recebe o projeto já carregado (`p.items` com `inputs` e `report`) e o nome do responsável.

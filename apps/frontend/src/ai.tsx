@@ -8,7 +8,7 @@ const DISCLAIMER = "Gerado por IA, pode conter erros. Vale o cálculo; o projeto
 
 /** A IA está ligada no servidor? Uma consulta por visita; em caso de falha, tenta de novo na próxima folha. */
 let status: Promise<boolean> | null = null;
-function useAiEnabled() {
+export function useAiEnabled() {
   const [on, setOn] = React.useState(false);
   React.useEffect(() => {
     let alive = true;
@@ -21,7 +21,7 @@ function useAiEnabled() {
 
 const OFFLINE = "Não foi possível falar com o servidor.";
 /** Chama uma rota de IA. `null` = cancelado. Erros viram uma mensagem pronta para a tela. */
-async function callAI(route: "explain" | "suggest" | "client-text", body: unknown, signal: AbortSignal): Promise<{ data: any } | { error: string } | null> {
+export async function callAI(route: "explain" | "suggest" | "client-text" | `memorial/${number}`, body: unknown, signal: AbortSignal): Promise<{ data: any } | { error: string } | null> {
   try {
     const r = await fetch(`/api/ai/${route}`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
     const b = await r.json().catch(() => null);

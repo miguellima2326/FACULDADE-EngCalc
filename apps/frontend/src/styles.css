@@ -875,6 +875,49 @@ body.sidebar-locked { overflow: hidden; }
 .pd-report, .pd-table tr, .pd-formulas li { break-inside: avoid; }
 .pd-disclaimer { margin-top: 8mm; border-top: 1px solid #000; padding-top: 2mm; font-size: 7.5pt; color: #444; line-height: 1.4; }
 
+/* ════════════════ MEMORIAL DESCRITIVO — spec 015 · F6 ════════════════ */
+.memo-status { margin: 10px 16px 0; }
+.memo { margin: 12px 16px 4px; border: 1px solid var(--rule); border-left: 3px solid var(--accent); background: var(--sheet); }
+.memo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--rule-2); }
+.memo-bar .ws-block-label { padding: 0; }
+.memo-label { flex: 1 1 100%; }
+.memo-report { margin: 2px 0 8px; padding: 8px 10px; background: var(--sheet-2); border: 1px solid var(--rule); font-family: var(--font-mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws-tool.btn-ai { color: var(--accent); border-color: var(--accent); }
+.memo-warn { margin: 8px 12px 0; }
+.memo-doc { padding: 16px 20px 18px; color: var(--ink); font-family: var(--font-ui); font-size: 14.5px; line-height: 1.6; max-width: 80ch; }
+.memo-doc:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.memo-doc h1 { font-family: var(--font-title); font-size: 22px; line-height: 1.25; margin: 0 0 10px; text-transform: uppercase; }
+.memo-doc h2 { font-size: 15.5px; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--rule); }
+.memo-doc h3 { font-size: 14.5px; margin: 14px 0 4px; }
+.memo-doc p { margin: 4px 0; }
+.memo-doc table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 13.5px; }
+.memo-doc th, .memo-doc td { border: 1px solid var(--rule); padding: 4px 8px; text-align: left; vertical-align: top; }
+.memo-head th { width: 34%; font-weight: 600; color: var(--ink-2); }
+.memo-table caption, .memo-cap { caption-side: top; text-align: left; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 8px 0 2px; }
+.memo-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.memo-checks { margin: 2px 0 6px; padding-left: 20px; font-size: 13.5px; }
+.memo-checks li { margin: 2px 0; overflow-wrap: anywhere; }
+.memo-alert { padding: 8px 10px; border: 1px solid var(--alert); background: color-mix(in srgb, var(--alert) 9%, transparent); }
+.memo-sign { margin-top: 22px !important; }
+.memo-sign th { width: 18%; font-weight: 600; color: var(--ink-2); }
+.memo-sign td { height: 34px; }
+.memo-note { margin-top: 12px !important; font-size: 12px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .memo { margin: 10px 8px 4px; }
+  .memo-doc { padding: 12px; font-size: 14px; }
+  .memo-sign th, .memo-sign td { display: block; width: auto; border-bottom: 0; }
+  .memo-sign tr:last-child td:last-child { border-bottom: 1px solid var(--rule); }
+}
+@media print {
+  body.print-memo .print-doc { display: none !important; }
+  body.print-memo .memo-doc, body.print-memo .memo-doc * { visibility: visible; }
+  body.print-memo .memo-doc { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; padding: 0; color: #000; background: #fff; font-size: 10.5pt; }
+  body.print-memo .memo-doc th, body.print-memo .memo-doc td, body.print-memo .memo-doc h2 { border-color: #000; color: #000; }
+  body.print-memo .memo-sign, body.print-memo .memo-table tr { break-inside: avoid; }
+  body.print-memo .memo-doc h2, body.print-memo .memo-doc h3, body.print-memo .memo-cap { break-after: avoid; }
+  body.print-memo .memo-report { background: none; border-color: #999; font-size: 8.5pt; }
+}
+
 /* ════════════════ SPLASH + LOGIN EXPIRADO (spec 002 · R11–R13) ════════════════ */
 .splash { animation: none; }
 .splash-mark { display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--ink); animation: bp-fade 0.4s ease-out 0.15s both; opacity: 0; }

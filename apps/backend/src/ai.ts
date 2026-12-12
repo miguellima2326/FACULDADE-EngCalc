@@ -10,7 +10,12 @@ export type AiKind = "explain" | "suggest" | "client" | "memorial";
 type Env = Record<string, string | undefined>;
 /** O pedaço do pg.Pool usado aqui — permite testar com um Postgres em memória. */
 export type Db = { query: (sql: string, params?: any[]) => Promise<{ rows: any[] }> };
-export type Deps = { db: Db; env?: Env; fetch?: typeof fetch; timeoutMs?: number };
+/**
+ * `maxTokens`: respostas longas precisam de mais espaço que o padrão.
+ * `parallel`: quantas chamadas iguais disparar juntas; vale a primeira boa (o memorial usa 2, porque o
+ * modelo às vezes "pensa" sem parar e esperar uma segunda tentativa não caberia no tempo).
+ */
+export type Deps = { db: Db; env?: Env; fetch?: typeof fetch; timeoutMs?: number; maxTokens?: number; parallel?: number };
 
 /* ── Erros devolvidos ao usuário ── */
 export class AiError extends Error {
@@ -76,15 +81,15 @@ const MAX_TOKENS = 3000;
 /** Modelos menores às vezes trocam de idioma no meio da frase. Grego fica de fora: γ, φ e σ são notação. */
 const FOREIGN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}]/u;
 
-async function callModel(cfg: Config, messages: Message[], doFetch: typeof fetch, timeoutMs: number) {
+async function callModel(cfg: Config, messages: Message[], doFetch: typeof fetch, timeoutMs: number, maxTokens = MAX_TOKENS, cancel?: AbortSignal) {
   let res: Response, data: any;
   try {
     res = await doFetch(`${cfg.baseUrl}/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
-      body: JSON.stringify({ model: cfg.model, messages, max_tokens: MAX_TOKENS, temperature: 0.2, stream: false }),
+      body: JSON.stringify({ model: cfg.model, messages, max_tokens: maxTokens, temperature: 0.2, stream: false }),
       redirect: "error", // não leva a chave para outro endereço
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: cancel ? AbortSignal.any([AbortSignal.timeout(timeoutMs), cancel]) : AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) { await res.body?.cancel(); throw new ProviderError(`http ${res.status}`); }
     data = await res.json();
@@ -161,11 +166,19 @@ export async function askAI(userId: string, kind: AiKind, messages: Message[], d
   }
   const start = Date.now(), total = deps.timeoutMs ?? TIMEOUT_MS;
   const left = () => total - (Date.now() - start);
-  const attempt = async () => {
-    const { text, tokens } = await callModel(cfg, messages, deps.fetch ?? fetch, left());
+  const one = async (cancel?: AbortSignal) => {
+    const { text, tokens } = await callModel(cfg, messages, deps.fetch ?? fetch, left(), deps.maxTokens, cancel);
     let value: unknown;
     try { value = parse(text); } catch { throw new BadAnswer("resposta fora do formato"); }
     return { value, tokens };
+  };
+  const attempt = async () => {
+    const n = Math.max(1, deps.parallel ?? 1);
+    if (n === 1) return one();
+    const stops = Array.from({ length: n }, () => new AbortController());
+    try { return await Promise.any(stops.map((s) => one(s.signal))); }
+    catch (error) { const all = (error as AggregateError).errors ?? [error]; throw all.find((e) => e instanceof BadAnswer) ?? all[0]; }
+    finally { for (const s of stops) s.abort(); } // a mais lenta não precisa terminar
   };
   try {
     const { value, tokens } = await attempt().catch((error) => {

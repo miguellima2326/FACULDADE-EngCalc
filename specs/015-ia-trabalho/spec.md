@@ -49,9 +49,9 @@ de uso sem texto, chave fora do front, texto puro e aviso fixo), com estes acré
 |----|-----------|
 | M1 | `POST /api/ai/memorial/:projectId`: só o **dono** do projeto (403 para outros, inclusive quem tem o link de leitura). Projeto sem cálculos → 400. |
 | M2 | Usa os cálculos **como foram salvos** no projeto (entradas e relatório da hora do cálculo). Acima de **20 cálculos**, pede para dividir o projeto (400 com mensagem). |
-| M3 | **A IA escreve só texto corrido**, em JSON: `objeto` (o que o conjunto de cálculos trata), `criterios` (premissas e normas que **aparecem nos relatórios**), um parágrafo curto por cálculo e `consideracoes`. Até ~500 palavras no total, para caber no tempo da Vercel. |
+| M3 | **A IA escreve só três trechos**, em JSON: `objeto` (o que o conjunto de cálculos trata), `criterios` (premissas e normas que **aparecem nos relatórios**) e `consideracoes`, sem citar números. O resumo de cada cálculo (atende / não atende / a confirmar) é montado pelo **código** a partir das linhas ✓ ✗ ⚠. *Mudança de 2026-12-12: com um parágrafo por cálculo, 2 de 3 testes reais travavam; com três trechos, 5 de 5 saíram em 11–16 s.* |
 | M4 | **O código monta o resto** do documento: cabeçalho (projeto, cliente, responsável, data), para cada cálculo a tabela de entradas e as linhas de resultado e verificação do relatório, e a seção **Pendências** com toda linha ✗ e ⚠. Se houver ✗, o topo do memorial diz em destaque que há itens que **não atendem**. |
-| M5 | JSON inválido, parágrafo de cálculo que não existe ou campo faltando: o código descarta o trecho ruim e usa um texto neutro no lugar ("Ver resultados abaixo."), em vez de falhar. Resposta toda inválida → nova tentativa, depois 503. |
+| M5 | Campo faltando ou inválido: o código usa um texto neutro no lugar, em vez de falhar. Resposta toda inválida → nova tentativa, depois 503. São disparadas **duas chamadas iguais ao mesmo tempo** e vale a primeira boa (o modelo às vezes "pensa" sem parar); conta como um pedido só na cota. |
 | M6 | Na tela: botão "memorial descritivo" na barra do projeto (só para o dono). O memorial abre numa área **editável**, com **copiar** (para colar no Word), **gerar PDF** (impressão, como o PDF do projeto) e o aviso: *"Rascunho gerado com apoio de IA. Revise antes de assinar; a responsabilidade técnica é de quem assina."* |
 | M7 | O memorial não é salvo no servidor. Gerar de novo gasta outra vez a cota. |
 | M8 | Cota própria por ser mais pesado: até **5 memoriais por usuário por dia** (`AI_USER_MEMORIAL_DAILY`), além de contar na cota diária geral. |
@@ -65,7 +65,7 @@ Cliente/obra · Responsável técnico · Data              (código, no navegado
 2. Critérios, normas e premissas                       (IA, só normas citadas nos relatórios)
 3. Cálculos
    3.n <nome do cálculo>
-       texto curto                                     (IA)
+       resumo: atende / não atende / a confirmar       (código, das linhas ✓ ✗ ⚠)
        Dados de entrada (tabela)                       (código)
        Resultados e verificações (linhas ✓ ✗ ⚠)        (código)
 4. Pendências (todas as linhas ✗ e ⚠)                  (código)
@@ -95,7 +95,7 @@ Aviso de rascunho com apoio de IA                      (código)
 | F6: projeto de outro usuário ou só com link de leitura | 403 |
 | F6: projeto vazio / com 21 cálculos | 400 |
 | F6: prompt capturado | sem nome do projeto, cliente, descrição nem responsável |
-| F6: IA devolve parágrafo para cálculo inexistente ou JSON quebrado | trecho descartado / nova tentativa e depois 503 |
+| F6: IA devolve campo inválido ou JSON quebrado | texto neutro no lugar / nova tentativa e depois 503 |
 | F6: projeto com um ✗ | aviso no topo e linha na seção Pendências, montados pelo código |
 | F6: 6º memorial do dia | 429 |
 

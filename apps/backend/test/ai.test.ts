@@ -103,6 +103,20 @@ test("IA: resposta cortada, em outro alfabeto ou fora do formato ganha uma segun
   assert.deepEqual((await usage()).map((u) => u.status), ["ok", "error", "error", "ok"]);
 });
 
+test("IA: em paralelo, vale a primeira resposta boa e a outra é cancelada; duas ruins → nova rodada", async () => {
+  const slow = (q: IncomingMessage, r: ServerResponse) => { const t = setTimeout(() => answer("lenta")(q, r), 2000); r.on("close", () => clearTimeout(t)); };
+  reply = (q, r) => (calls.length === 1 ? slow : answer("rápida"))(q, r);
+  const t0 = Date.now();
+  assert.equal(await ask("u1", {}, { parallel: 2 }), "rápida");
+  assert.ok(Date.now() - t0 < 1500, "não espera a lenta");
+  assert.equal(calls.length, 2);
+  reply = (q, r) => (calls.length <= 2 ? answer("pela meta", "length") : answer("boa"))(q, r); calls = [];
+  assert.equal(await ask("u2", {}, { parallel: 2 }), "boa");
+  assert.ok(calls.length >= 3, "duas rodadas (a última chamada pode ser cancelada antes de chegar)");
+  await new Promise((r) => setTimeout(r, 100)); // deixa a chamada cancelada terminar antes do próximo teste
+  assert.deepEqual((await usage()).map((u) => u.status), ["ok", "ok"], "um registro por pedido");
+});
+
 test("IA: sem tempo para outra tentativa inteira, não repete", async () => {
   reply = (q, r) => setTimeout(() => answer("pela meta", "length")(q, r), 300);
   await rejects(ask("u1", {}, { timeoutMs: 500 }), 503, "AI_UNAVAILABLE");

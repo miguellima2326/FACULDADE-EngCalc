@@ -15,16 +15,17 @@ Legenda: 👤 = precisa do usuário.
 - [x] T2.5 Resposta cortada (modelo "pensa" sem parar, ~1 em 5) ganha nova tentativa; função da Vercel com 60 s e IA com 50 s; texto do cliente sem passo a passo
 
 ## Fase 3 — F6: memorial (servidor)
-- [ ] T3.1 `memorial.ts`: prompt JSON, relatórios sem passo a passo, numeração 1..n
-- [ ] T3.2 `parseMemorial` tolerante (M5) e nova tentativa
-- [ ] T3.3 `POST /api/ai/memorial/:id`: dono, 1–20 cálculos, cota própria
-- [ ] T3.4 Testes: 403 (outro usuário e link de leitura), 400 (vazio, 21), prompt sem nome/cliente/descrição, JSON quebrado, 429 no 6º
+- [x] T3.1 `memorial.ts`: prompt JSON com três trechos (objeto, critérios, considerações), relatórios sem passo a passo, numeração 1..n
+- [x] T3.2 `parseMemorial` tolerante (M5) e nova tentativa
+- [x] T3.3 `POST /api/ai/memorial/:id`: dono, 1–20 cálculos, cota própria
+- [x] T3.5 Duas chamadas em paralelo (`parallel: 2`); teste real: 5 de 5 em 11–16 s
+- [x] T3.4 Testes: 403 (outro usuário e link de leitura), 400 (vazio, 21), prompt sem nome/cliente/descrição, JSON quebrado, 429 no 6º
 
 ## Fase 4 — F6: memorial (tela)
-- [ ] T4.1 `memorial.tsx`: montagem do documento (cabeçalho, aviso de ✗, seções, pendências, assinatura, aviso)
-- [ ] T4.2 Área editável, copiar para o Word (`text/html`), gerar PDF só do memorial
-- [ ] T4.3 Botão no projeto (só dono, só com IA ligada); estados carregando/erro
-- [ ] T4.4 Conferência visual (computador e celular, claro e escuro)
+- [x] T4.1 `memorial.tsx`: montagem do documento (cabeçalho, aviso de ✗, seções, pendências, assinatura, aviso)
+- [x] T4.2 Área editável, copiar para o Word (`text/html`), gerar PDF só do memorial
+- [x] T4.3 Botão no projeto (só dono, só com IA ligada); estados carregando/erro
+- [x] T4.4 Conferência visual (computador e celular, claro e escuro)
 
 ## Fase 5 — Fechamento
 - [ ] T5.1 Teste com a IA real: F5 em 3 cálculos (um com ✗) e F6 num projeto de 3 cálculos; medir tempo
