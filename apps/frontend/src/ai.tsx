@@ -100,8 +100,10 @@ export function useAiText(kind: TextKind, areaKey: string, calcId: string, value
 }
 
 /* ── F3: achar o cálculo certo ── */
-type Suggestion = { areaKey: string; calcId: string; why: string; values: Record<string, string> };
-type Find = { kind: "idle" | "busy" } | { kind: "done"; list: Suggestion[] } | { kind: "error"; message: string };
+/** `tips` e `alert` só vêm na 1ª sugestão; `noMatch` só sem sugestões (spec 016). */
+type Suggestion = { areaKey: string; calcId: string; why: string; values: Record<string, string>; tips?: Record<string, string>; alert?: string };
+type NoMatch = { why: string; check: string[] };
+type Find = { kind: "idle" | "busy" } | { kind: "done"; list: Suggestion[]; noMatch?: NoMatch } | { kind: "error"; message: string };
 const MAX_TEXT = 500;
 
 /** Nome curto: "P — potência ativa" vira "P"; "Trifásico (3 condutores)" vira "Trifásico". */
@@ -110,7 +112,7 @@ export const shortLabel = (label: string) => { const head = label.split(/ — | 
 const filled = (calc: any, values: Record<string, string>): string[] => calc.fields.filter((f: any) => !f.options && values[f.id] !== undefined).map((f: any) =>
   `${shortLabel(f.label)} = ${values[f.id]!.replace(".", ",")}${/^(—)?$/.test(f.hint ?? "") ? "" : ` ${f.hint}`}`);
 
-export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: string, values: Record<string, string>) => void }) {
+export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: string, values: Record<string, string>, tips?: Record<string, string>) => void }) {
   const enabled = useAiEnabled();
   const [text, setText] = React.useState("");
   const [st, setSt] = React.useState<Find>({ kind: "idle" });
@@ -125,7 +127,7 @@ export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: strin
     pending.current = ctl;
     setSt({ kind: "busy" });
     const r = await callAI("suggest", { text: text.trim() }, ctl.signal);
-    if (r) setSt("data" in r ? { kind: "done", list: r.data.suggestions ?? [] } : { kind: "error", message: r.error });
+    if (r) setSt("data" in r ? { kind: "done", list: r.data.suggestions ?? [], noMatch: r.data.noMatch } : { kind: "error", message: r.error });
   };
 
   return <details className="ai-find">
@@ -140,17 +142,28 @@ export function SuggestBox({ onOpen }: { onOpen: (areaKey: string, calcId: strin
     <div aria-live="polite">
       {st.kind === "busy" && <p className="ai-note">Costuma levar de 5 a 20 segundos.</p>}
       {st.kind === "error" && <p className="ai-warn">{st.message} Você ainda pode usar a busca acima.</p>}
-      {st.kind === "done" && !st.list.length && <p className="ai-note">Não achei um cálculo para isso. Tente dizer o que você quer descobrir, ou use a busca acima.</p>}
+      {st.kind === "done" && !st.list.length && !st.noMatch && <p className="ai-note">Não achei um cálculo para isso. Tente dizer o que você quer descobrir, ou use a busca acima.</p>}
+      {st.kind === "done" && !st.list.length && st.noMatch && <section className="ai-nomatch" aria-label="Nenhum cálculo serve">
+        <p className="ai-nomatch-head">Nenhum cálculo do EngCalc resolve isso diretamente</p>
+        {st.noMatch.why && <p>{st.noMatch.why}</p>}
+        {st.noMatch.check.length > 0 && <><p className="ai-nomatch-sub">O que verificar</p><ul>{st.noMatch.check.map((c, i) => <li key={i}>{c}</li>)}</ul></>}
+        <p className="ai-note">Orientação feita por IA. Na dúvida, consulte um profissional habilitado.</p>
+      </section>}
       {st.kind === "done" && st.list.length > 0 && <>
         {st.list.map((s) => {
           const calc = (DATA as Record<string, any>)[s.areaKey]?.calcs.find((c: any) => c.id === s.calcId);
           if (!calc) return null;
           const ready = filled(calc, s.values);
-          return <button type="button" className="ai-card" key={`${s.areaKey}/${s.calcId}`} onClick={() => onOpen(s.areaKey, s.calcId, s.values)}>
-            <span className="ai-card-head"><span className="ai-card-name">{calc.name}</span><span className="ai-card-go" aria-hidden="true">abrir →</span></span>
-            {s.why && <span className="ai-card-why">{s.why}</span>}
-            {ready.length > 0 && <span className="ai-card-vals">{ready.map((v: string) => <span className="ai-chip" key={v}>{v}</span>)}</span>}
-          </button>;
+          const nTips = Object.keys(s.tips ?? {}).length;
+          return <React.Fragment key={`${s.areaKey}/${s.calcId}`}>
+            <button type="button" className="ai-card" onClick={() => onOpen(s.areaKey, s.calcId, s.values, s.tips)}>
+              <span className="ai-card-head"><span className="ai-card-name">{calc.name}</span><span className="ai-card-go" aria-hidden="true">abrir →</span></span>
+              {s.why && <span className="ai-card-why">{s.why}</span>}
+              {ready.length > 0 && <span className="ai-card-vals">{ready.map((v: string) => <span className="ai-chip" key={v}>{v}</span>)}</span>}
+              {nTips > 0 && <span className="ai-card-tips">✦ com dicas de onde achar {nTips > 1 ? `${nTips} dados que faltam` : "1 dado que falta"}</span>}
+            </button>
+            {s.alert && <p className="ai-alert">⚠ {s.alert}</p>}
+          </React.Fragment>;
         })}
         <p className="ai-note">Sugestão feita por IA. Confira se o cálculo serve e se os valores estão certos antes de calcular.</p>
       </>}

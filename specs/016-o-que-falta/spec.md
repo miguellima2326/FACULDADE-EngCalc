@@ -1,6 +1,6 @@
 # Spec 016 — O que falta e como conseguir
 
-**Status:** 📝 planejada (pedido do usuário em 2026-12-12: "quando faltar dados a IA avisar e ajudar a encontrar esses dados [...] de um jeito que o trabalhador saiba fazer o cálculo certo")
+**Status:** ✅ implementada, falta aceitação manual (pedido do usuário em 2026-12-12: "quando faltar dados a IA avisar e ajudar a encontrar esses dados [...] de um jeito que o trabalhador saiba fazer o cálculo certo")
 
 ## Motivação
 O "achar o cálculo" (F3, spec 014) preenche só os dados que a pessoa escreveu e deixa o resto
@@ -44,7 +44,7 @@ medir** na obra: etiqueta, placa, quadro, projeto, trena.
 | O2.1 | Na **primeira sugestão** (a mais útil), a IA devolve `missing: [{ field, tip }]` para até **5 campos** que o pedido não informou. Nas outras sugestões, só o O1, para a resposta não ficar lenta. |
 | O2.2 | `tip`: até **25 palavras**, dizendo **onde achar ou como medir** aquele dado na situação descrita (ex.: *"Tensão: veja na etiqueta do disjuntor ou no medidor"*; *"Comprimento: meça o caminho do fio do quadro até a tomada, não a linha reta"*). |
 | O2.3 | A dica pode citar valores comuns **só se estiverem no texto de ajuda do campo** (ex.: "127 V ou 220 V", "0,92"). O valor **nunca** é posto no campo: o campo continua vazio. |
-| O2.4 | No quadro do O1, a dica do caso aparece no lugar do texto de ajuda genérico, com a marca **✦ IA**. Campo sem dica (ou com dica descartada) mostra o texto de ajuda normal. |
+| O2.4 | No quadro do O1, a dica do caso aparece com a marca **✦ IA**, **acima** do texto de ajuda genérico, que continua visível. *Mudança de 2026-12-12: no teste real, algumas dicas eram piores que a ajuda revisada (ex.: "consulte o fator de potência na placa do chuveiro", quando a ajuda já diz que chuveiro = 1).* |
 
 ### O3 — Alerta técnico (IA)
 | # | Requisito |

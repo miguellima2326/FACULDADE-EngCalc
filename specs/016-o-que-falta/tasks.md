@@ -15,11 +15,11 @@ Legenda: 👤 = precisa do usuário.
 - [x] T2.4 Testes: campo inexistente/preenchido/repetido, número da ajuda aceito, número inventado descartado, `missing` na 2ª ignorado, `noMatch` com e sem sugestões, cortes de tamanho, prompt sem dados pessoais
 
 ## Fase 3 — Tela
-- [ ] T3.1 `SuggestBox`: alerta na 1ª sugestão e bloco "nenhum cálculo serve"
-- [ ] T3.2 Dicas chegam à folha (`onOpen` → `openCalc` → `Preset.missingTips`) e substituem a ajuda genérica com a marca ✦ IA
-- [ ] T3.3 Conferência visual (computador e celular, claro e escuro)
+- [x] T3.1 `SuggestBox`: alerta na 1ª sugestão e bloco "nenhum cálculo serve"
+- [x] T3.2 Dicas chegam à folha (`onOpen` → `openCalc` → `Preset.guide.tips`) e aparecem com a marca ✦ IA **acima** da ajuda genérica, que continua visível (decisão de 2026-12-12: a dica da IA às vezes é pior que a ajuda revisada)
+- [x] T3.3 Conferência visual (computador e celular, claro e escuro)
 
 ## Fase 4 — Fechamento
-- [ ] T4.1 Teste com a IA real: PC 750 W, chuveiro 7500 W a 20 m, viga de 6 m; medir tempo e taxa de dicas descartadas
-- [ ] T4.2 `npm test`, build, `grep` de segredos no `dist`; `specs/README.md`
+- [x] T4.1 Teste com a IA real (2026-12-12): PC e geladeira+micro-ondas → noMatch (2–4 s); chuveiro, ar-condicionado e viga → cálculo certo com alerta (8–17 s); 15 de 20 dicas aceitas, as 5 descartadas eram de campos opcionais ou escondidos (nenhuma por número inventado)
+- [x] T4.2 `npm test`, build, `grep` de segredos no `dist`; `specs/README.md`
 - [ ] T4.3 👤 Aceitação local (checklist da spec)

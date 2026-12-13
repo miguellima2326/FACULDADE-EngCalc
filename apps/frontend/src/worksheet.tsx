@@ -57,7 +57,8 @@ function MissingBox({ fields, tips }: { fields: any[]; tips?: Record<string, str
     <ul>{fields.map((f) => { const tip = tips?.[f.id];
       return <li key={f.id}><button type="button" onClick={() => go(f.id)}>
         <b>{shortLabel(f.label)}{f.hint && f.hint !== "—" ? ` (${f.hint})` : ""}</b>
-        <span>{tip ? <><span className="ws-missing-ai">✦ IA</span> {tip}</> : f.help}</span>
+        {tip && <span className="ws-missing-tip"><span className="ws-missing-ai">✦ IA</span> {tip}</span>}
+        <span>{f.help}</span>
       </button></li>; })}</ul>
   </section>;
 }

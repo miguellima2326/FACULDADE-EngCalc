@@ -10,7 +10,7 @@ const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 function loadFavs(): string[] { try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
 const ALL_CALCS = Object.entries(DATA as Record<string, any>).flatMap(([a, ar]) => ar.calcs.map((c: any, i: number) => ({ a, areaLabel: ar.label as string, c, i, key: `${a}/${c.id}` })));
 
-export function CalcIndex({ area, areaKey, calcId, history, onOpen }: { area: any; areaKey: string; calcId: string | null; history: Array<{ areaKey: string; calcId: string }>; onOpen: (area: string, id: string, values?: Record<string, string>) => void }) {
+export function CalcIndex({ area, areaKey, calcId, history, onOpen }: { area: any; areaKey: string; calcId: string | null; history: Array<{ areaKey: string; calcId: string }>; onOpen: (area: string, id: string, values?: Record<string, string>, tips?: Record<string, string>) => void }) {
   const [q, setQ] = React.useState("");
   const [tab, setTab] = React.useState<"area" | "favs" | "recent">("area");
   // trocar de área no topo volta para a lista da área; abrir um favorito/recente de outra área não
