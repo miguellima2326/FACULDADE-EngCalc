@@ -748,6 +748,13 @@ body.sidebar-locked { overflow: hidden; }
   font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-2);
   background: var(--accent-soft); border-bottom: 1px solid var(--rule-2); padding: 8px 16px;
 }
+.ws-missing { margin: 0; padding: 10px 16px 12px; border-bottom: 1px solid var(--rule-2); background: var(--readout-bg); }
+.ws-missing-head { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--readout); margin-bottom: 6px; }
+.ws-missing ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 4px 12px; }
+.ws-missing button { display: grid; gap: 2px; width: 100%; text-align: left; padding: 6px 8px; background: transparent; border: 1px solid transparent; color: var(--ink); font-family: var(--font-ui); font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.ws-missing button:hover, .ws-missing button:focus-visible { border-color: var(--readout); background: var(--sheet); outline: none; }
+.ws-missing button > span { color: var(--ink-2); }
+.ws-missing-ai { color: var(--accent); font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
 .field-opt { color: var(--ink-3); font-weight: 400; }
 /* "?" dos campos (spec 014, F4) */
 .field-label-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -806,6 +813,16 @@ body.sidebar-locked { overflow: hidden; }
   background: var(--sheet); border: 1px solid var(--rule); border-left: 3px solid var(--accent); color: var(--ink);
   font-family: var(--font-ui); transition: border-color var(--t), background var(--t);
 }
+.ws-missing-tip { color: var(--ink) !important; }
+.ai-card-tips { font-size: 12px; color: var(--accent); }
+.ai-alert { margin: -2px 0 10px; padding: 8px 10px; border-left: 3px solid var(--readout); background: var(--readout-bg); color: var(--ink); font-size: 13px; line-height: 1.5; }
+.ai-nomatch { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--rule); border-left: 3px solid var(--readout); background: var(--sheet); font-size: 13.5px; line-height: 1.5; }
+.ai-nomatch p { margin: 0 0 6px; }
+.ai-nomatch-head { font-weight: 600; }
+.ai-nomatch-sub { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); margin-top: 8px !important; }
+.ai-nomatch ul { margin: 0 0 8px; padding-left: 20px; }
+.ai-nomatch li { margin: 2px 0; }
+.ai-nomatch .ai-note { margin: 4px 0 0; }
 .ai-card:hover { border-color: var(--accent); background: var(--accent-soft); }
 .ai-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ai-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
